@@ -1,0 +1,1223 @@
+{
+  "info": {
+    "name": "Lending Microservices Demo - Full Workflow With Tests",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Full lending workflow with login, bearer auth, direct service URLs, Kong Gateway checks, variable capture, and Postman tests for each critical step. Run from top to bottom."
+  },
+  "variable": [
+    {
+      "key": "gatewayUrl",
+      "value": "http://localhost:8000/api/v1"
+    },
+    {
+      "key": "authUrl",
+      "value": "http://localhost:8093/api/v1"
+    },
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8081/api/v1"
+    },
+    {
+      "key": "productUrl",
+      "value": "http://localhost:8082/api/v1"
+    },
+    {
+      "key": "losUrl",
+      "value": "http://localhost:8083/api/v1"
+    },
+    {
+      "key": "documentUrl",
+      "value": "http://localhost:8084/api/v1"
+    },
+    {
+      "key": "scoringUrl",
+      "value": "http://localhost:8085/api/v1"
+    },
+    {
+      "key": "riskUrl",
+      "value": "http://localhost:8086/api/v1"
+    },
+    {
+      "key": "collateralUrl",
+      "value": "http://localhost:8092/api/v1"
+    },
+    {
+      "key": "approvalUrl",
+      "value": "http://localhost:8087/api/v1"
+    },
+    {
+      "key": "contractUrl",
+      "value": "http://localhost:8088/api/v1"
+    },
+    {
+      "key": "disbursementUrl",
+      "value": "http://localhost:8089/api/v1"
+    },
+    {
+      "key": "lmsUrl",
+      "value": "http://localhost:8090/api/v1"
+    },
+    {
+      "key": "repaymentUrl",
+      "value": "http://localhost:8091/api/v1"
+    },
+    {
+      "key": "runNationalId",
+      "value": "AUTO_SET_FROM_LOGIN"
+    },
+    {
+      "key": "token",
+      "value": "AUTO_SET_FROM_LOGIN"
+    },
+    {
+      "key": "customerId",
+      "value": "AUTO_SET_FROM_STEP_02"
+    },
+    {
+      "key": "productId",
+      "value": "AUTO_SET_FROM_STEP_03"
+    },
+    {
+      "key": "applicationId",
+      "value": "AUTO_SET_FROM_STEP_05"
+    },
+    {
+      "key": "documentId",
+      "value": "AUTO_SET_FROM_STEP_07"
+    },
+    {
+      "key": "scoreRequestId",
+      "value": "AUTO_SET_FROM_STEP_08"
+    },
+    {
+      "key": "riskAssessmentId",
+      "value": "AUTO_SET_FROM_STEP_09"
+    },
+    {
+      "key": "collateralId",
+      "value": "AUTO_SET_FROM_STEP_10"
+    },
+    {
+      "key": "approvalRequestId",
+      "value": "AUTO_SET_FROM_STEP_11"
+    },
+    {
+      "key": "contractId",
+      "value": "AUTO_SET_FROM_STEP_12"
+    },
+    {
+      "key": "disbursementId",
+      "value": "AUTO_SET_FROM_STEP_13"
+    },
+    {
+      "key": "loanAccountId",
+      "value": "AUTO_SET_FROM_STEP_15"
+    },
+    {
+      "key": "repaymentId",
+      "value": "AUTO_SET_FROM_STEP_17"
+    },
+    {
+      "key": "customerName",
+      "value": "Nguyen Van Demo",
+      "type": "string",
+      "description": "Customer full name (partial match) for collateral search"
+    }
+  ],
+  "item": [
+    {
+      "name": "00 Auth and Gateway Checks",
+      "item": [
+        {
+          "name": "00.1 Login as credit approver",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{authUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"approver\",\n  \"password\": \"123456\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('response is json', function () { pm.response.to.be.json; });",
+                  "const json = pm.response.json();",
+                  "pm.expect(json.token).to.be.a('string').and.not.empty;",
+                  "pm.expect(json.user.role).to.eql('CREDIT_MANAGER');",
+                  "pm.collectionVariables.set('token', json.token);",
+                  "pm.collectionVariables.set('runNationalId', String(Date.now()).slice(-12).padStart(12, '0'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "00.2 Auth me",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{authUrl}}/auth/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('response is json', function () { pm.response.to.be.json; });",
+                  "pm.expect(pm.response.json().claims.role).to.eql('CREDIT_MANAGER');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "00.3 Kong Admin - status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8001/status"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('kong admin status ok', function () { pm.expect(pm.response.code).to.be.oneOf([200, 404]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "00.4 Kong Admin - services",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8001/services"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('kong admin services reachable', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "00.5 Gateway - loan products via Kong",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{gatewayUrl}}/loan-products"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('response is json', function () { pm.response.to.be.json; });",
+                  "pm.expect(pm.response.json()).to.be.an('array');"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "01 Search customer by generated national id",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/customers/search?nationalId={{runNationalId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('response is json', function () { pm.response.to.be.json; });",
+              "pm.expect(pm.response.json()).to.be.an('array');"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Create customer",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/customers",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customer_type\": \"INDIVIDUAL\",\n  \"full_name\": \"Nguyen Van Demo\",\n  \"date_of_birth\": \"1990-01-01\",\n  \"gender\": \"MALE\",\n  \"national_id\": \"{{runNationalId}}\",\n  \"phone_number\": \"0909000001\",\n  \"email\": \"demo-{{runNationalId}}@example.com\",\n  \"created_by\": \"postman\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('response is json', function () { pm.response.to.be.json; });",
+              "const json = pm.response.json();",
+              "pm.expect(json.id).to.be.a('string');",
+              "pm.expect(json.national_id).to.eql(pm.collectionVariables.get('runNationalId'));",
+              "pm.collectionVariables.set('customerId', json.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 View loan products",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{productUrl}}/loan-products"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('response is json', function () { pm.response.to.be.json; });",
+              "const products = pm.response.json();",
+              "pm.expect(products).to.be.an('array').that.is.not.empty;",
+              "pm.collectionVariables.set('productId', products[0].id);",
+              "pm.collectionVariables.set('productCode', products[0].product_code);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Quote loan product",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{productUrl}}/loan-products/{{productId}}/quote",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": 100000000,\n  \"tenor_months\": 12\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('response is json', function () { pm.response.to.be.json; });",
+              "const json = pm.response.json();",
+              "pm.expect(Number(json.amount)).to.eql(100000000);",
+              "pm.expect(json.tenor_months).to.eql(12);",
+              "pm.expect(json.estimated_monthly_payment).to.exist;"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Create loan application",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{losUrl}}/loan-applications",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customer_id\": \"{{customerId}}\",\n  \"product_id\": \"{{productId}}\",\n  \"requested_amount\": 100000000,\n  \"requested_tenor_months\": 12,\n  \"loan_purpose\": \"Demo microservice course\",\n  \"channel\": \"POSTMAN\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('response is json', function () { pm.response.to.be.json; });",
+              "const json = pm.response.json();",
+              "pm.expect(json.status).to.eql('DRAFT');",
+              "pm.collectionVariables.set('applicationId', json.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Submit loan application",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{losUrl}}/loan-applications/{{applicationId}}/submit"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('response is json', function () { pm.response.to.be.json; });",
+              "pm.expect(pm.response.json().status).to.eql('SUBMITTED');"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Upload document metadata",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{documentUrl}}/documents",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"application_id\": \"{{applicationId}}\",\n  \"customer_id\": \"{{customerId}}\",\n  \"document_type\": \"NATIONAL_ID\",\n  \"document_name\": \"CCCD Demo\",\n  \"document_no\": \"{{runNationalId}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('response is json', function () { pm.response.to.be.json; });",
+              "const json = pm.response.json();",
+              "pm.expect(json.status).to.eql('UPLOADED');",
+              "pm.collectionVariables.set('documentId', json.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07.1 Add document file",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{documentUrl}}/documents/{{documentId}}/files",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"file_name\": \"cccd.pdf\",\n  \"file_url\": \"local://cccd.pdf\",\n  \"mime_type\": \"application/pdf\",\n  \"file_size\": 2048\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('response is json', function () { pm.response.to.be.json; });",
+              "pm.expect(pm.response.json().document_id).to.eql(pm.collectionVariables.get('documentId'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07.2 Verify document",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{documentUrl}}/documents/{{documentId}}/verify",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"verification_status\": \"VERIFIED\",\n  \"verified_by\": \"postman\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('response is json', function () { pm.response.to.be.json; });",
+              "pm.expect(pm.response.json().verification_status).to.eql('VERIFIED');"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Create credit score request",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{scoringUrl}}/credit-scores/requests",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"application_id\": \"{{applicationId}}\",\n  \"customer_id\": \"{{customerId}}\",\n  \"scoring_type\": \"APPLICATION\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('response is json', function () { pm.response.to.be.json; });",
+              "const json = pm.response.json();",
+              "pm.expect(json.status).to.eql('PENDING');",
+              "pm.collectionVariables.set('scoreRequestId', json.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08.1 Get credit score result",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{scoringUrl}}/credit-scores/requests/{{scoreRequestId}}/result"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('response is json', function () { pm.response.to.be.json; });",
+              "const json = pm.response.json();",
+              "pm.expect(json.recommendation).to.eql('APPROVE');",
+              "pm.expect(json.score).to.be.above(0);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Create risk assessment",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{riskUrl}}/risk-assessments",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"application_id\": \"{{applicationId}}\",\n  \"customer_id\": \"{{customerId}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('response is json', function () { pm.response.to.be.json; });",
+              "const json = pm.response.json();",
+              "pm.expect(json.status).to.eql('PENDING');",
+              "pm.collectionVariables.set('riskAssessmentId', json.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09.1 Evaluate risk",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{riskUrl}}/risk-assessments/{{riskAssessmentId}}/evaluate"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('response is json', function () { pm.response.to.be.json; });",
+              "const json = pm.response.json();",
+              "pm.expect(json.status).to.eql('COMPLETED');",
+              "pm.expect(json.decision).to.eql('APPROVE');"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 Create collateral",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{collateralUrl}}/collaterals",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"application_id\": \"{{applicationId}}\",\n  \"customer_id\": \"{{customerId}}\",\n  \"collateral_type\": \"REAL_ESTATE\",\n  \"collateral_name\": \"Demo house collateral\",\n  \"description\": \"Collateral for secured lending demo\",\n  \"estimated_value\": 150000000,\n  \"currency\": \"VND\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('response is json', function () { pm.response.to.be.json; });",
+              "const json = pm.response.json();",
+              "pm.expect(json.status).to.eql('PENDING');",
+              "pm.collectionVariables.set('collateralId', json.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10.1 Add collateral owner",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{collateralUrl}}/collaterals/{{collateralId}}/owners",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"owner_customer_id\": \"{{customerId}}\",\n  \"owner_name\": \"Nguyen Van Demo\",\n  \"owner_national_id\": \"{{runNationalId}}\",\n  \"ownership_ratio\": 100.0,\n  \"relationship\": \"SELF\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('response is json', function () { pm.response.to.be.json; });",
+              "pm.expect(pm.response.json().collateral_id).to.eql(pm.collectionVariables.get('collateralId'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10.2 Add collateral valuation",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{collateralUrl}}/collaterals/{{collateralId}}/valuations",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"valuation_provider\": \"POSTMAN_VALUATOR\",\n  \"market_value\": 150000000,\n  \"forced_sale_value\": 120000000,\n  \"report_file_url\": \"local://collateral-valuation.pdf\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('response is json', function () { pm.response.to.be.json; });",
+              "pm.expect(Number(pm.response.json().forced_sale_value)).to.eql(120000000);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10.3 Collateral legal check",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{collateralUrl}}/collaterals/{{collateralId}}/legal-check",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"legal_status\": \"CLEAR\",\n  \"registration_no\": \"REG-DEMO-001\",\n  \"check_result\": \"Collateral legal check passed\",\n  \"checked_by\": \"postman\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('response is json', function () { pm.response.to.be.json; });",
+              "pm.expect(pm.response.json().legal_status).to.eql('CLEAR');"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10.4 Get collaterals by customer name",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{collateralUrl}}/collaterals?customerName={{customerName}}",
+        "description": "Search all collaterals belonging to customers whose full_name matches the given keyword (case-insensitive, partial match)."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('response is array', function () { pm.expect(pm.response.json()).to.be.an('array'); });",
+              "const results = pm.response.json();",
+              "console.log('Found ' + results.length + ' collateral(s) for customerName: ' + pm.collectionVariables.get('customerName'));",
+              "if (results.length > 0) {",
+              "    pm.test('each result has customer_id', function () {",
+              "        results.forEach(function(r) { pm.expect(r).to.have.property('customer_id'); });",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 Create approval request",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{approvalUrl}}/approval-requests",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"application_id\": \"{{applicationId}}\",\n  \"requested_amount\": 100000000,\n  \"total_steps\": 1\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('response is json', function () { pm.response.to.be.json; });",
+              "const json = pm.response.json();",
+              "pm.expect(json.status).to.eql('PENDING');",
+              "pm.collectionVariables.set('approvalRequestId', json.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11.1 Approve loan",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{approvalUrl}}/approval-requests/{{approvalRequestId}}/actions",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"action\": \"APPROVE\",\n  \"comment\": \"Approved for demo\",\n  \"acted_by\": \"credit-manager\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('response is json', function () { pm.response.to.be.json; });",
+              "pm.expect(pm.response.json().status).to.eql('APPROVED');"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 Create contract",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{contractUrl}}/contracts",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"application_id\": \"{{applicationId}}\",\n  \"customer_id\": \"{{customerId}}\",\n  \"loan_amount\": 100000000,\n  \"tenor_months\": 12,\n  \"interest_rate\": 14.5\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('response is json', function () { pm.response.to.be.json; });",
+              "const json = pm.response.json();",
+              "pm.expect(json.status).to.eql('DRAFT');",
+              "pm.collectionVariables.set('contractId', json.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12.1 Sign contract",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{contractUrl}}/contracts/{{contractId}}/signatures",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"signer_type\": \"CUSTOMER\",\n  \"signer_name\": \"Nguyen Van Demo\",\n  \"signature_method\": \"OTP\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('response is json', function () { pm.response.to.be.json; });",
+              "pm.expect(pm.response.json().signature_status).to.eql('SIGNED');"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 Create disbursement request",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{disbursementUrl}}/disbursements",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"application_id\": \"{{applicationId}}\",\n  \"contract_id\": \"{{contractId}}\",\n  \"customer_id\": \"{{customerId}}\",\n  \"amount\": 100000000\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('response is json', function () { pm.response.to.be.json; });",
+              "const json = pm.response.json();",
+              "pm.expect(json.status).to.eql('PENDING');",
+              "pm.collectionVariables.set('disbursementId', json.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 Execute disbursement",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{disbursementUrl}}/disbursements/{{disbursementId}}/execute"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('response is json', function () { pm.response.to.be.json; });",
+              "pm.expect(pm.response.json().status).to.eql('COMPLETED');"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 Create loan account",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{lmsUrl}}/loan-accounts",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"application_id\": \"{{applicationId}}\",\n  \"contract_id\": \"{{contractId}}\",\n  \"customer_id\": \"{{customerId}}\",\n  \"product_id\": \"{{productId}}\",\n  \"principal_amount\": 100000000,\n  \"interest_rate\": 14.5,\n  \"tenor_months\": 12\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('response is json', function () { pm.response.to.be.json; });",
+              "const json = pm.response.json();",
+              "pm.expect(json.status).to.eql('ACTIVE');",
+              "pm.collectionVariables.set('loanAccountId', json.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 View repayment schedules",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{lmsUrl}}/loan-accounts/{{loanAccountId}}/schedules"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('response is json', function () { pm.response.to.be.json; });",
+              "const json = pm.response.json();",
+              "pm.expect(json.items).to.be.an('array').with.lengthOf(12);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 Create repayment order",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{repaymentUrl}}/repayments",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"loan_account_id\": \"{{loanAccountId}}\",\n  \"customer_id\": \"{{customerId}}\",\n  \"expected_amount\": 8333333.33\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('response is json', function () { pm.response.to.be.json; });",
+              "const json = pm.response.json();",
+              "pm.expect(json.status).to.eql('PENDING');",
+              "pm.collectionVariables.set('repaymentId', json.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17.1 Execute repayment",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{repaymentUrl}}/repayments/{{repaymentId}}/execute",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": 8333333.33\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('response is json', function () { pm.response.to.be.json; });",
+              "pm.expect(pm.response.json().status).to.eql('PAID');"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

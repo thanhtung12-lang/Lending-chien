@@ -1,0 +1,1590 @@
+{
+  "name": "Lending Microservices Demo - Visual Local API Flow",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "7a11cd41-c479-422f-8cf6-36fb064fe628",
+      "name": "Manual Trigger - Run Lending Flow",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -900,
+        160
+      ],
+      "notesInFlow": true,
+      "notes": "Start node. Click **Execute workflow** to run the full lending lifecycle flow locally."
+    },
+    {
+      "parameters": {
+        "jsCode": "const ts = Date.now();\nreturn [{ json: {\n  ts,\n  nationalId: `N8N${ts}`,\n  phoneNumber: `09${String(ts).slice(-8)}`,\n  customerName: `Nguyen Van N8N ${ts}`,\n  amount: 100000000,\n  tenorMonths: 12,\n  expectedRepaymentAmount: 8333333.33,\n  urls: {\n    customer: 'http://localhost:8081/api/v1',\n    product: 'http://localhost:8082/api/v1',\n    los: 'http://localhost:8083/api/v1',\n    document: 'http://localhost:8084/api/v1',\n    scoring: 'http://localhost:8085/api/v1',\n    risk: 'http://localhost:8086/api/v1',\n    approval: 'http://localhost:8087/api/v1',\n    contract: 'http://localhost:8088/api/v1',\n    disbursement: 'http://localhost:8089/api/v1',\n    lms: 'http://localhost:8090/api/v1',\n    repayment: 'http://localhost:8091/api/v1'\n  }\n}}];"
+      },
+      "id": "b637ae77-e055-4605-97e9-dea357ce4c55",
+      "name": "00 Demo Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -680,
+        160
+      ],
+      "notesInFlow": true,
+      "notes": "Defines test input once and exposes all local service base URLs. Output fields are reused by later HTTP Request nodes."
+    },
+    {
+      "parameters": {
+        "content": "## 1. CUSTOMER ONBOARDING\n\n**Goal:** check customer existence and create a new customer.\n\n**Input:** national id, phone, customer profile.\n\n**Output:** `customerId` used by LOS, Document, Scoring, Risk, Contract, LMS, Repayment.\n\nServices: `customer-service :8081`",
+        "height": 260,
+        "width": 360,
+        "color": 4
+      },
+      "id": "1e893854-303c-456c-9e6d-e558a89d404d",
+      "name": "PHASE 1 - Customer Onboarding",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -920,
+        -210
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. PRODUCT & QUOTE\n\n**Goal:** load available loan products and calculate quote.\n\n**Input:** amount, tenor.\n\n**Output:** `productId`, estimated monthly payment, annual rate.\n\nServices: `product-service :8082`",
+        "height": 260,
+        "width": 360,
+        "color": 5
+      },
+      "id": "a1de7704-1009-4f28-8519-3a60cc36d9c5",
+      "name": "PHASE 2 - Product & Quote",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -180,
+        -210
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. APPLICATION & DOCUMENTS\n\n**Goal:** create/submit loan application and verify required documents.\n\n**Input:** customerId, productId, requested amount, identity document.\n\n**Output:** `applicationId`, `documentId`, verified document status.\n\nServices: `los-service :8083`, `document-service :8084`",
+        "height": 260,
+        "width": 360,
+        "color": 6
+      },
+      "id": "3cc0e7ee-b856-4e18-abdf-ce9511fc0636",
+      "name": "PHASE 3 - Application & Documents",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        740,
+        -210
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. RISK & APPROVAL\n\n**Goal:** score credit, evaluate risk, create approval request and approve it.\n\n**Input:** applicationId, customerId, amount.\n\n**Output:** `scoreRequestId`, `riskAssessmentId`, `approvalRequestId`, approved status.\n\nServices: scoring, risk, approval.",
+        "height": 260,
+        "width": 360,
+        "color": 3
+      },
+      "id": "8b64f43b-89fb-45ac-8bba-380c26776d24",
+      "name": "PHASE 4 - Risk & Approval",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1960,
+        -210
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 5. CONTRACT & DISBURSEMENT\n\n**Goal:** create/sign contract, create/execute disbursement.\n\n**Input:** applicationId, customerId, loan amount.\n\n**Output:** `contractId`, `disbursementId`, completed disbursement status.",
+        "height": 260,
+        "width": 360,
+        "color": 4
+      },
+      "id": "e7b16db6-44f5-439a-9c61-b6660ca6da99",
+      "name": "PHASE 5 - Contract & Disbursement",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3260,
+        -210
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 6. SERVICING & REPAYMENT\n\n**Goal:** open loan account, view schedules, create and execute repayment.\n\n**Input:** contractId, customerId, productId, disbursed amount.\n\n**Output:** `loanAccountId`, schedule, `repaymentId`, paid repayment status.",
+        "height": 260,
+        "width": 360,
+        "color": 5
+      },
+      "id": "b00e8b67-fe16-4947-8e45-2eae206cad10",
+      "name": "PHASE 6 - Servicing & Repayment",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4400,
+        -210
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{$node['00 Demo Config'].json.urls.customer}}/customers/search?nationalId={{$node['00 Demo Config'].json.nationalId}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "alwaysOutputData": true
+      },
+      "id": "96e8e216-b288-47a9-8984-82715fc71fa7",
+      "name": "01 GET /customers/search - Check customer",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -440,
+        160
+      ],
+      "notesInFlow": true,
+      "notes": "Input: `nationalId`. Output may be an empty array [] when customer does not exist. Step 01.1 normalizes it so the flow continues."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$node['00 Demo Config'].json.urls.customer}}/customers",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"customer_type\": \"INDIVIDUAL\",\n  \"full_name\": \"={{$node['00 Demo Config'].json.customerName}}\",\n  \"date_of_birth\": \"1990-01-01\",\n  \"gender\": \"MALE\",\n  \"national_id\": \"={{$node['00 Demo Config'].json.nationalId}}\",\n  \"phone_number\": \"={{$node['00 Demo Config'].json.phoneNumber}}\",\n  \"email\": \"n8n-demo@example.com\",\n  \"created_by\": \"n8n\"\n}",
+        "alwaysOutputData": true
+      },
+      "id": "3a7799d6-a5bf-4181-8e3c-88dda128ac48",
+      "name": "02 POST /customers - Create customer",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -220,
+        160
+      ],
+      "notesInFlow": true,
+      "notes": "Input: customer profile. Output: customer row with `id`."
+    },
+    {
+      "parameters": {
+        "jsCode": "const customer = items[0].json; return [{ json: { customerId: customer.id, customer } }];"
+      },
+      "id": "ec619c94-454d-4e20-8b62-41f70b62f7a3",
+      "name": "Save customerId",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        160
+      ],
+      "notesInFlow": true,
+      "notes": "Extracts `customerId` for downstream blocks."
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{$node['00 Demo Config'].json.urls.product}}/loan-products",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "alwaysOutputData": true
+      },
+      "id": "756692e2-b0e5-4ee9-840b-9fdca58cdefd",
+      "name": "03 GET /loan-products - View products",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        160
+      ],
+      "notesInFlow": true,
+      "notes": "Input: no body. Output: product list from sample master data."
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = items[0].json; const first = Array.isArray(data) ? data[0] : data; return [{ json: { productId: first.id, productCode: first.product_code, product: first } }];"
+      },
+      "id": "9970ee12-fdb6-412e-9533-b74071fbdbfe",
+      "name": "Save productId",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        160
+      ],
+      "notesInFlow": true,
+      "notes": "Extracts the first product as `productId`."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$node['00 Demo Config'].json.urls.product}}/loan-products/{{$node['Save productId'].json.productId}}/quote",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"amount\": \"={{$node['00 Demo Config'].json.amount}}\",\n  \"tenor_months\": \"={{$node['00 Demo Config'].json.tenorMonths}}\"\n}",
+        "alwaysOutputData": true
+      },
+      "id": "8c5e63cf-e654-43d5-81cf-c68968739791",
+      "name": "04 POST /loan-products/{productId}/quote - Quote",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        160
+      ],
+      "notesInFlow": true,
+      "notes": "Input: productId, amount, tenor. Output: quote with rate/payment estimate."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$node['00 Demo Config'].json.urls.los}}/loan-applications",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"customer_id\": \"={{$node['Save customerId'].json.customerId}}\",\n  \"product_id\": \"={{$node['Save productId'].json.productId}}\",\n  \"requested_amount\": \"={{$node['00 Demo Config'].json.amount}}\",\n  \"requested_tenor_months\": \"={{$node['00 Demo Config'].json.tenorMonths}}\",\n  \"loan_purpose\": \"n8n workflow demo\",\n  \"channel\": \"N8N\"\n}",
+        "alwaysOutputData": true
+      },
+      "id": "cee2f818-0d27-4a6b-b550-43647c4b9248",
+      "name": "05 POST /loan-applications - Create application",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        740,
+        520
+      ],
+      "notesInFlow": true,
+      "notes": "Input: customerId/productId/amount/tenor. Output: application with status DRAFT."
+    },
+    {
+      "parameters": {
+        "jsCode": "const application = items[0].json; return [{ json: { applicationId: application.id, application } }];"
+      },
+      "id": "f95d988a-bb64-4cfd-be04-aaf781d3f52f",
+      "name": "Save applicationId",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        520
+      ],
+      "notesInFlow": true,
+      "notes": "Extracts `applicationId`."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$node['00 Demo Config'].json.urls.los}}/loan-applications/{{$node['Save applicationId'].json.applicationId}}/submit",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "alwaysOutputData": true
+      },
+      "id": "1761d51b-b56f-461b-ad20-a81339fa6fa8",
+      "name": "06 POST /loan-applications/{applicationId}/submit - Submit",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1180,
+        520
+      ],
+      "notesInFlow": true,
+      "notes": "Input: applicationId. Output: application status SUBMITTED."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$node['00 Demo Config'].json.urls.document}}/documents",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"application_id\": \"={{$node['Save applicationId'].json.applicationId}}\",\n  \"customer_id\": \"={{$node['Save customerId'].json.customerId}}\",\n  \"document_type\": \"NATIONAL_ID\",\n  \"document_name\": \"CCCD n8n demo\",\n  \"document_no\": \"={{$node['00 Demo Config'].json.nationalId}}\"\n}",
+        "alwaysOutputData": true
+      },
+      "id": "2785c37a-ff7b-4ba5-9fec-32fc3d29ce87",
+      "name": "07 POST /documents - Upload metadata",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1400,
+        520
+      ],
+      "notesInFlow": true,
+      "notes": "Input: applicationId/customerId/document metadata. Output: document row."
+    },
+    {
+      "parameters": {
+        "jsCode": "const document = items[0].json; return [{ json: { documentId: document.id, document } }];"
+      },
+      "id": "c43eafda-8d10-4b57-aee1-382312ef9524",
+      "name": "Save documentId",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1620,
+        520
+      ],
+      "notesInFlow": true,
+      "notes": "Extracts `documentId`."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$node['00 Demo Config'].json.urls.document}}/documents/{{$node['Save documentId'].json.documentId}}/files",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"file_name\": \"cccd-n8n.pdf\",\n  \"file_url\": \"local://cccd-n8n.pdf\",\n  \"mime_type\": \"application/pdf\",\n  \"file_size\": 2048\n}",
+        "alwaysOutputData": true
+      },
+      "id": "e5a78315-135d-4c5c-969f-275c5abafd2c",
+      "name": "08 POST /documents/{documentId}/files - Add file",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1840,
+        520
+      ],
+      "notesInFlow": true,
+      "notes": "Input: documentId + file metadata. Output: file metadata row."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$node['00 Demo Config'].json.urls.document}}/documents/{{$node['Save documentId'].json.documentId}}/verify",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"verification_status\": \"VERIFIED\",\n  \"verified_by\": \"n8n\"\n}",
+        "alwaysOutputData": true
+      },
+      "id": "47050d0c-b670-4525-9c3f-481c6c116c7e",
+      "name": "09 POST /documents/{documentId}/verify - Verify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2060,
+        520
+      ],
+      "notesInFlow": true,
+      "notes": "Input: documentId. Output: document verification result VERIFIED."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$node['00 Demo Config'].json.urls.scoring}}/credit-scores/requests",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"application_id\": \"={{$node['Save applicationId'].json.applicationId}}\",\n  \"customer_id\": \"={{$node['Save customerId'].json.customerId}}\",\n  \"scoring_type\": \"APPLICATION\"\n}",
+        "alwaysOutputData": true
+      },
+      "id": "3d55edc6-d9ae-402c-b906-9ebb4f466058",
+      "name": "10 POST /credit-scores/requests - Create score request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1960,
+        880
+      ],
+      "notesInFlow": true,
+      "notes": "Input: applicationId/customerId. Output: score request."
+    },
+    {
+      "parameters": {
+        "jsCode": "const scoreRequest = items[0].json; return [{ json: { scoreRequestId: scoreRequest.id, scoreRequest } }];"
+      },
+      "id": "c036c65b-1647-4788-b5ef-8ab65d0d7e3e",
+      "name": "Save scoreRequestId",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2180,
+        880
+      ],
+      "notesInFlow": true,
+      "notes": "Extracts `scoreRequestId`."
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{$node['00 Demo Config'].json.urls.scoring}}/credit-scores/requests/{{$node['Save scoreRequestId'].json.scoreRequestId}}/result",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "alwaysOutputData": true
+      },
+      "id": "89815629-6c0b-4bb2-9243-bd1a112f5d5e",
+      "name": "11 GET /credit-scores/requests/{id}/result - Get result",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2400,
+        880
+      ],
+      "notesInFlow": true,
+      "notes": "Input: scoreRequestId. Output: deterministic demo score and recommendation."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$node['00 Demo Config'].json.urls.risk}}/risk-assessments",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"application_id\": \"={{$node['Save applicationId'].json.applicationId}}\",\n  \"customer_id\": \"={{$node['Save customerId'].json.customerId}}\"\n}",
+        "alwaysOutputData": true
+      },
+      "id": "421fa5b9-db9c-4385-a8cb-5c3126b47de0",
+      "name": "12 POST /risk-assessments - Create risk",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2620,
+        880
+      ],
+      "notesInFlow": true,
+      "notes": "Input: applicationId/customerId. Output: risk assessment PENDING."
+    },
+    {
+      "parameters": {
+        "jsCode": "const risk = items[0].json; return [{ json: { riskAssessmentId: risk.id, risk } }];"
+      },
+      "id": "272fafba-1084-412f-b09e-fb955373efc4",
+      "name": "Save riskAssessmentId",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2840,
+        880
+      ],
+      "notesInFlow": true,
+      "notes": "Extracts `riskAssessmentId`."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$node['00 Demo Config'].json.urls.risk}}/risk-assessments/{{$node['Save riskAssessmentId'].json.riskAssessmentId}}/evaluate",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "alwaysOutputData": true
+      },
+      "id": "ad6d0a53-1aab-409b-8c87-b41404401dfd",
+      "name": "13 POST /risk-assessments/{id}/evaluate - Evaluate",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3060,
+        880
+      ],
+      "notesInFlow": true,
+      "notes": "Input: riskAssessmentId. Output: LOW risk / APPROVE decision."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$node['00 Demo Config'].json.urls.approval}}/approval-requests",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"application_id\": \"={{$node['Save applicationId'].json.applicationId}}\",\n  \"requested_amount\": \"={{$node['00 Demo Config'].json.amount}}\",\n  \"total_steps\": 1\n}",
+        "alwaysOutputData": true
+      },
+      "id": "8015691c-261c-4d02-829a-6e0c7499f73f",
+      "name": "14 POST /approval-requests - Create approval",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3280,
+        880
+      ],
+      "notesInFlow": true,
+      "notes": "Input: applicationId/requested amount. Output: approval request PENDING."
+    },
+    {
+      "parameters": {
+        "jsCode": "const approval = items[0].json; return [{ json: { approvalRequestId: approval.id, approval } }];"
+      },
+      "id": "39c6be13-8460-40f6-b0e8-e4d4c1fd9295",
+      "name": "Save approvalRequestId",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3500,
+        880
+      ],
+      "notesInFlow": true,
+      "notes": "Extracts `approvalRequestId`."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$node['00 Demo Config'].json.urls.approval}}/approval-requests/{{$node['Save approvalRequestId'].json.approvalRequestId}}/actions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"action\": \"APPROVE\",\n  \"comment\": \"Approved by n8n demo\",\n  \"acted_by\": \"n8n-credit-manager\"\n}",
+        "alwaysOutputData": true
+      },
+      "id": "541cc58e-737e-4591-9608-3eb5fe9765a2",
+      "name": "15 POST /approval-requests/{id}/actions - Approve",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3720,
+        880
+      ],
+      "notesInFlow": true,
+      "notes": "Input: approvalRequestId/action. Output: APPROVED approval request."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$node['00 Demo Config'].json.urls.contract}}/contracts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"application_id\": \"={{$node['Save applicationId'].json.applicationId}}\",\n  \"customer_id\": \"={{$node['Save customerId'].json.customerId}}\",\n  \"loan_amount\": \"={{$node['00 Demo Config'].json.amount}}\",\n  \"tenor_months\": \"={{$node['00 Demo Config'].json.tenorMonths}}\",\n  \"interest_rate\": 14.5\n}",
+        "alwaysOutputData": true
+      },
+      "id": "ae25c1df-0881-43b2-9148-a7d1925cc2b6",
+      "name": "16 POST /contracts - Create contract",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3260,
+        1240
+      ],
+      "notesInFlow": true,
+      "notes": "Input: application/customer/loan terms. Output: contract DRAFT."
+    },
+    {
+      "parameters": {
+        "jsCode": "const contract = items[0].json; return [{ json: { contractId: contract.id, contract } }];"
+      },
+      "id": "4b1a9a90-1df4-49c1-bb3a-c898ad47b6c9",
+      "name": "Save contractId",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3480,
+        1240
+      ],
+      "notesInFlow": true,
+      "notes": "Extracts `contractId`."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$node['00 Demo Config'].json.urls.contract}}/contracts/{{$node['Save contractId'].json.contractId}}/signatures",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"signer_type\": \"CUSTOMER\",\n  \"signer_name\": \"={{$node['00 Demo Config'].json.customerName}}\",\n  \"signature_method\": \"OTP\"\n}",
+        "alwaysOutputData": true
+      },
+      "id": "c69ec7bb-fa8e-49dc-bfd5-ccb63b2705d5",
+      "name": "17 POST /contracts/{id}/signatures - Sign",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3700,
+        1240
+      ],
+      "notesInFlow": true,
+      "notes": "Input: contractId. Output: signature SIGNED and contract status SIGNED."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$node['00 Demo Config'].json.urls.disbursement}}/disbursements",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"application_id\": \"={{$node['Save applicationId'].json.applicationId}}\",\n  \"contract_id\": \"={{$node['Save contractId'].json.contractId}}\",\n  \"customer_id\": \"={{$node['Save customerId'].json.customerId}}\",\n  \"amount\": \"={{$node['00 Demo Config'].json.amount}}\"\n}",
+        "alwaysOutputData": true
+      },
+      "id": "0df592e0-c685-4ee2-8640-1556391a6cde",
+      "name": "18 POST /disbursements - Create disbursement",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3920,
+        1240
+      ],
+      "notesInFlow": true,
+      "notes": "Input: applicationId/contractId/customerId/amount. Output: disbursement PENDING."
+    },
+    {
+      "parameters": {
+        "jsCode": "const disbursement = items[0].json; return [{ json: { disbursementId: disbursement.id, disbursement } }];"
+      },
+      "id": "d9fdf413-7c28-41cc-8509-4076ea69cc53",
+      "name": "Save disbursementId",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4140,
+        1240
+      ],
+      "notesInFlow": true,
+      "notes": "Extracts `disbursementId`."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$node['00 Demo Config'].json.urls.disbursement}}/disbursements/{{$node['Save disbursementId'].json.disbursementId}}/execute",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "alwaysOutputData": true
+      },
+      "id": "833b9826-dce0-4045-81d2-5178138aa7c5",
+      "name": "19 POST /disbursements/{id}/execute - Execute",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4360,
+        1240
+      ],
+      "notesInFlow": true,
+      "notes": "Input: disbursementId. Output: disbursement COMPLETED."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$node['00 Demo Config'].json.urls.lms}}/loan-accounts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"application_id\": \"={{$node['Save applicationId'].json.applicationId}}\",\n  \"contract_id\": \"={{$node['Save contractId'].json.contractId}}\",\n  \"customer_id\": \"={{$node['Save customerId'].json.customerId}}\",\n  \"product_id\": \"={{$node['Save productId'].json.productId}}\",\n  \"principal_amount\": \"={{$node['00 Demo Config'].json.amount}}\",\n  \"interest_rate\": 14.5,\n  \"tenor_months\": \"={{$node['00 Demo Config'].json.tenorMonths}}\"\n}",
+        "alwaysOutputData": true
+      },
+      "id": "3e56a1a7-43a4-4ed2-8bb2-98af179c3074",
+      "name": "20 POST /loan-accounts - Open account",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4580,
+        1240
+      ],
+      "notesInFlow": true,
+      "notes": "Input: final approved/contracted loan data. Output: loan account ACTIVE."
+    },
+    {
+      "parameters": {
+        "jsCode": "const loanAccount = items[0].json; return [{ json: { loanAccountId: loanAccount.id, loanAccount } }];"
+      },
+      "id": "945086fd-70e5-43ec-a175-10fa579c3b91",
+      "name": "Save loanAccountId",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4800,
+        1240
+      ],
+      "notesInFlow": true,
+      "notes": "Extracts `loanAccountId`."
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{$node['00 Demo Config'].json.urls.lms}}/loan-accounts/{{$node['Save loanAccountId'].json.loanAccountId}}/schedules",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "alwaysOutputData": true
+      },
+      "id": "59388a25-eef6-43dd-b650-d09e886bcffa",
+      "name": "21 GET /loan-accounts/{id}/schedules - View schedule",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5020,
+        1240
+      ],
+      "notesInFlow": true,
+      "notes": "Input: loanAccountId. Output: generated monthly schedule items."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$node['00 Demo Config'].json.urls.repayment}}/repayments",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"loan_account_id\": \"={{$node['Save loanAccountId'].json.loanAccountId}}\",\n  \"customer_id\": \"={{$node['Save customerId'].json.customerId}}\",\n  \"expected_amount\": \"={{$node['00 Demo Config'].json.expectedRepaymentAmount}}\"\n}",
+        "alwaysOutputData": true
+      },
+      "id": "2a0efa64-d3f7-4278-955d-8ad9b11edaf4",
+      "name": "22 POST /repayments - Create repayment",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5240,
+        1240
+      ],
+      "notesInFlow": true,
+      "notes": "Input: loanAccountId/customerId/expected amount. Output: repayment order PENDING."
+    },
+    {
+      "parameters": {
+        "jsCode": "const repayment = items[0].json; return [{ json: { repaymentId: repayment.id, repayment } }];"
+      },
+      "id": "59941b87-5040-406c-9d83-d064b31d7119",
+      "name": "Save repaymentId",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5460,
+        1240
+      ],
+      "notesInFlow": true,
+      "notes": "Extracts `repaymentId`."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$node['00 Demo Config'].json.urls.repayment}}/repayments/{{$node['Save repaymentId'].json.repaymentId}}/execute",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"amount\": \"={{$node['00 Demo Config'].json.expectedRepaymentAmount}}\"\n}",
+        "alwaysOutputData": true
+      },
+      "id": "5d8f50fe-6c8a-4f53-bb3d-b1b061cd27b9",
+      "name": "23 POST /repayments/{id}/execute - Execute repayment",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5680,
+        1240
+      ],
+      "notesInFlow": true,
+      "notes": "Input: repaymentId/payment amount. Output: repayment PAID."
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: {\n  message: 'Lending n8n workflow completed successfully',\n  customerId: $node['Save customerId'].json.customerId,\n  productId: $node['Save productId'].json.productId,\n  applicationId: $node['Save applicationId'].json.applicationId,\n  documentId: $node['Save documentId'].json.documentId,\n  scoreRequestId: $node['Save scoreRequestId'].json.scoreRequestId,\n  riskAssessmentId: $node['Save riskAssessmentId'].json.riskAssessmentId,\n  approvalRequestId: $node['Save approvalRequestId'].json.approvalRequestId,\n  contractId: $node['Save contractId'].json.contractId,\n  disbursementId: $node['Save disbursementId'].json.disbursementId,\n  loanAccountId: $node['Save loanAccountId'].json.loanAccountId,\n  repaymentId: $node['Save repaymentId'].json.repaymentId,\n  finalRepayment: items[0].json\n}}];"
+      },
+      "id": "250f5423-87ba-41d7-bf6b-a0df40aa7fae",
+      "name": "24 Flow Summary - IDs and final status",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5900,
+        1240
+      ],
+      "notesInFlow": true,
+      "notes": "Final output block collecting all important IDs and the last repayment execution response."
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = items[0]?.json;\nconst customers = Array.isArray(raw) ? raw : (raw ? [raw] : []);\nreturn [{ json: { existingCustomerCount: customers.length, existingCustomers: customers } }];"
+      },
+      "id": "59961ef8-0e4a-406b-b0c5-b46e15475f73",
+      "name": "01.1 Normalize customer search output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -220,
+        160
+      ],
+      "notesInFlow": true,
+      "notes": "n8n stops a branch when an HTTP node returns an empty array as items. Customer search can legitimately return []. This node always converts the result into one item so the workflow continues to step 02."
+    }
+  ],
+  "connections": {
+    "Manual Trigger - Run Lending Flow": {
+      "main": [
+        [
+          {
+            "node": "00 Demo Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "00 Demo Config": {
+      "main": [
+        [
+          {
+            "node": "01 GET /customers/search - Check customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "01 GET /customers/search - Check customer": {
+      "main": [
+        [
+          {
+            "node": "01.1 Normalize customer search output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "02 POST /customers - Create customer": {
+      "main": [
+        [
+          {
+            "node": "Save customerId",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save customerId": {
+      "main": [
+        [
+          {
+            "node": "03 GET /loan-products - View products",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "03 GET /loan-products - View products": {
+      "main": [
+        [
+          {
+            "node": "Save productId",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save productId": {
+      "main": [
+        [
+          {
+            "node": "04 POST /loan-products/{productId}/quote - Quote",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "04 POST /loan-products/{productId}/quote - Quote": {
+      "main": [
+        [
+          {
+            "node": "05 POST /loan-applications - Create application",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "05 POST /loan-applications - Create application": {
+      "main": [
+        [
+          {
+            "node": "Save applicationId",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save applicationId": {
+      "main": [
+        [
+          {
+            "node": "06 POST /loan-applications/{applicationId}/submit - Submit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "06 POST /loan-applications/{applicationId}/submit - Submit": {
+      "main": [
+        [
+          {
+            "node": "07 POST /documents - Upload metadata",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "07 POST /documents - Upload metadata": {
+      "main": [
+        [
+          {
+            "node": "Save documentId",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save documentId": {
+      "main": [
+        [
+          {
+            "node": "08 POST /documents/{documentId}/files - Add file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "08 POST /documents/{documentId}/files - Add file": {
+      "main": [
+        [
+          {
+            "node": "09 POST /documents/{documentId}/verify - Verify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "09 POST /documents/{documentId}/verify - Verify": {
+      "main": [
+        [
+          {
+            "node": "10 POST /credit-scores/requests - Create score request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "10 POST /credit-scores/requests - Create score request": {
+      "main": [
+        [
+          {
+            "node": "Save scoreRequestId",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save scoreRequestId": {
+      "main": [
+        [
+          {
+            "node": "11 GET /credit-scores/requests/{id}/result - Get result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "11 GET /credit-scores/requests/{id}/result - Get result": {
+      "main": [
+        [
+          {
+            "node": "12 POST /risk-assessments - Create risk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "12 POST /risk-assessments - Create risk": {
+      "main": [
+        [
+          {
+            "node": "Save riskAssessmentId",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save riskAssessmentId": {
+      "main": [
+        [
+          {
+            "node": "13 POST /risk-assessments/{id}/evaluate - Evaluate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "13 POST /risk-assessments/{id}/evaluate - Evaluate": {
+      "main": [
+        [
+          {
+            "node": "14 POST /approval-requests - Create approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "14 POST /approval-requests - Create approval": {
+      "main": [
+        [
+          {
+            "node": "Save approvalRequestId",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save approvalRequestId": {
+      "main": [
+        [
+          {
+            "node": "15 POST /approval-requests/{id}/actions - Approve",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "15 POST /approval-requests/{id}/actions - Approve": {
+      "main": [
+        [
+          {
+            "node": "16 POST /contracts - Create contract",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "16 POST /contracts - Create contract": {
+      "main": [
+        [
+          {
+            "node": "Save contractId",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save contractId": {
+      "main": [
+        [
+          {
+            "node": "17 POST /contracts/{id}/signatures - Sign",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "17 POST /contracts/{id}/signatures - Sign": {
+      "main": [
+        [
+          {
+            "node": "18 POST /disbursements - Create disbursement",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "18 POST /disbursements - Create disbursement": {
+      "main": [
+        [
+          {
+            "node": "Save disbursementId",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save disbursementId": {
+      "main": [
+        [
+          {
+            "node": "19 POST /disbursements/{id}/execute - Execute",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "19 POST /disbursements/{id}/execute - Execute": {
+      "main": [
+        [
+          {
+            "node": "20 POST /loan-accounts - Open account",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "20 POST /loan-accounts - Open account": {
+      "main": [
+        [
+          {
+            "node": "Save loanAccountId",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save loanAccountId": {
+      "main": [
+        [
+          {
+            "node": "21 GET /loan-accounts/{id}/schedules - View schedule",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "21 GET /loan-accounts/{id}/schedules - View schedule": {
+      "main": [
+        [
+          {
+            "node": "22 POST /repayments - Create repayment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "22 POST /repayments - Create repayment": {
+      "main": [
+        [
+          {
+            "node": "Save repaymentId",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save repaymentId": {
+      "main": [
+        [
+          {
+            "node": "23 POST /repayments/{id}/execute - Execute repayment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "23 POST /repayments/{id}/execute - Execute repayment": {
+      "main": [
+        [
+          {
+            "node": "24 Flow Summary - IDs and final status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "01.1 Normalize customer search output": {
+      "main": [
+        [
+          {
+            "node": "02 POST /customers - Create customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "pinData": {},
+  "versionId": "0fb21094-ed9d-4c08-beb3-92e1cf2cd339",
+  "triggerCount": 0,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

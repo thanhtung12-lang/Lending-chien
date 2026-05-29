@@ -1,0 +1,2999 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lending Platform - Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .step-content { display: none; }
+        .step-content.active { display: block; }
+        .loading { opacity: 0.5; pointer-events: none; }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans">
+    <!-- Login Overlay -->
+    <div id="login-overlay" class="fixed inset-0 bg-gray-900 flex items-center justify-center z-50">
+        <div class="bg-white p-8 rounded-lg shadow-xl w-96">
+            <h2 class="text-2xl font-bold mb-6 text-center text-blue-600">Hệ Thống Cho Vay</h2>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Tài khoản</label>
+                    <input type="text" id="login-username" value="approver" class="mt-1 block w-full border border-gray-300 rounded-md p-2">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Mật khẩu</label>
+                    <input type="password" id="login-password" value="123456" class="mt-1 block w-full border border-gray-300 rounded-md p-2">
+                </div>
+                <button onclick="handleLogin()" class="w-full bg-blue-600 text-white py-2 rounded-md hover:bg-blue-700 transition">Đăng Nhập</button>
+                <p class="text-xs text-gray-500 text-center">Gợi ý: approver / 123456 (Quyền Credit Manager)</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Dashboard -->
+    <div id="main-ui" class="hidden min-h-screen flex">
+        <!-- Sidebar -->
+        <div class="w-64 bg-slate-800 text-white flex-shrink-0">
+            <div class="p-6 text-xl font-bold border-b border-slate-700">Lending Micro</div>
+            <nav class="mt-4">
+                <a href="#" onclick="showSection('customer')" class="block py-3 px-6 hover:bg-slate-700 transition border-l-4 border-blue-500 bg-slate-700">Khách Hàng</a>
+                <a href="#" onclick="showSection('los')" class="block py-3 px-6 hover:bg-slate-700 transition">Hồ Sơ Vay (LOS)</a>
+                <a href="#" onclick="showSection('collateral')" class="block py-3 px-6 hover:bg-slate-700 transition">Tài sản đảm bảo</a>
+                <a href="#" onclick="showSection('lms')" class="block py-3 px-6 hover:bg-slate-700 transition">Quản Lý Nợ (LMS)</a>
+                <a href="#" onclick="showSection('docs')" class="block py-3 px-6 hover:bg-slate-700 transition">📄 Tài Liệu</a>
+                <div class="border-t border-slate-600 my-2"></div>
+                <a href="#" onclick="showSection('services')" class="block py-3 px-6 hover:bg-slate-700 transition text-slate-300">⚙️ Quản Lý Dịch Vụ</a>
+                    <div class="mt-10 p-6">
+                    <p class="text-xs text-slate-400 uppercase">Người dùng</p>
+                    <p id="user-display" class="text-sm font-medium mt-1">...</p>
+                    <p id="user-role" class="text-xs text-slate-300 mt-1">...</p>
+                    <button onclick="logout()" class="mt-4 text-xs text-red-400 hover:text-red-300">Đăng xuất</button>
+                </div>
+            </nav>
+        </div>
+
+        <!-- Content Area -->
+        <div class="flex-1 flex flex-col">
+            <header class="bg-white shadow-sm h-16 flex items-center justify-between px-8 text-gray-800 font-medium">
+                <h1 id="section-title">Quản Lý Khách Hàng</h1>
+                <div id="status-bar" class="text-sm"></div>
+            </header>
+
+            <main class="p-8 overflow-y-auto">
+                <!-- SECTION: CUSTOMER -->
+                <div id="section-customer" class="step-content active">
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="text-lg font-semibold">Tạo Khách Hàng Mới</h3>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <input type="text" id="cust-name" placeholder="Họ và tên" class="border p-2 rounded">
+                            <input type="text" id="cust-id" placeholder="Số CCCD" class="border p-2 rounded">
+                            <input type="text" id="cust-phone" placeholder="Số điện thoại" class="border p-2 rounded">
+                            <input type="email" id="cust-email" placeholder="Email" class="border p-2 rounded">
+                            <button onclick="createCustomer()" class="col-span-2 bg-green-600 text-white py-2 rounded hover:bg-green-700 transition">Đăng ký khách hàng</button>
+                        </div>
+                    </div>
+
+                    <div class="mt-8 bg-white rounded-lg shadow overflow-hidden">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Họ Tên</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">CCCD</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Trạng Thái</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Thao Tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="customer-list" class="bg-white divide-y divide-gray-200">
+                                <!-- Rendered via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- SECTION: LOS (Loan Application) -->
+                <div id="section-los" class="step-content">
+                    <div class="bg-white rounded-lg shadow p-6 mb-4">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-lg font-semibold text-blue-700" id="los-form-title">Tạo Hồ Sơ Vay Mới</h3>
+                            <button onclick="resetAppForm()" id="los-cancel-btn" class="hidden px-3 py-1.5 text-sm bg-gray-200 text-gray-700 rounded hover:bg-gray-300">✕ Hủy chỉnh sửa</button>
+                        </div>
+                        <input type="hidden" id="los-app-id">
+                        <div class="grid grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Khách hàng *</label>
+                                <select id="los-cust-id" class="w-full border p-2 rounded text-sm"><option value="">Chọn khách hàng...</option></select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Sản phẩm vay *</label>
+                                <select id="los-product-id" class="w-full border p-2 rounded text-sm"><option value="">Chọn sản phẩm...</option></select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Số tiền vay (VND) *</label>
+                                <input type="number" id="los-amount" placeholder="VD: 50000000" class="w-full border p-2 rounded text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Kỳ hạn (tháng) *</label>
+                                <input type="number" id="los-tenor" placeholder="VD: 12" min="1" max="360" class="w-full border p-2 rounded text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Mục đích vay</label>
+                                <select id="los-purpose" class="w-full border p-2 rounded text-sm">
+                                    <option value="Vay tiêu dùng">Vay tiêu dùng</option>
+                                    <option value="Vay mua nhà">Vay mua nhà</option>
+                                    <option value="Vay mua xe">Vay mua xe</option>
+                                    <option value="Vay kinh doanh">Vay kinh doanh</option>
+                                    <option value="Vay giáo dục">Vay giáo dục</option>
+                                    <option value="Khác">Khác</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Kênh</label>
+                                <select id="los-channel" class="w-full border p-2 rounded text-sm">
+                                    <option value="WEB_APP">Web App</option>
+                                    <option value="BRANCH">Chi nhánh</option>
+                                    <option value="MOBILE">Mobile</option>
+                                    <option value="API">API</option>
+                                </select>
+                            </div>
+                            <div class="col-span-3">
+                                <button onclick="saveApplication()" id="los-save-btn" class="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700 transition font-medium">+ Tạo Hồ Sơ</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-lg shadow overflow-hidden">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Mã Hồ Sơ</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Khách Hàng</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Số Tiền</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Kỳ Hạn</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Trạng Thái</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Hành Động</th>
+                                </tr>
+                            </thead>
+                            <tbody id="app-list" class="bg-white divide-y divide-gray-200"></tbody>
+                        </table>
+                    </div>
+
+                    <!-- Panel: Ghi chú -->
+                    <div id="los-notes-panel" class="hidden bg-white rounded-lg shadow p-5 mt-4 border-l-4 border-slate-600">
+                        <div class="flex justify-between items-center mb-3">
+                            <h3 class="font-semibold text-slate-700">📝 Ghi chú hồ sơ: <span id="los-notes-title" class="font-bold text-slate-900"></span></h3>
+                            <button onclick="closeLosPanel('notes')" class="text-gray-400 hover:text-gray-600 text-xl">✕</button>
+                        </div>
+                        <div class="grid grid-cols-3 gap-3 mb-4 p-3 bg-gray-50 rounded-lg">
+                            <input type="hidden" id="note-id"><input type="hidden" id="note-app-id">
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Loại ghi chú</label>
+                                <select id="note-type" class="w-full border p-2 rounded text-sm">
+                                    <option value="GENERAL">GENERAL — Chung</option>
+                                    <option value="CREDIT">CREDIT — Tín dụng</option>
+                                    <option value="RISK">RISK — Rủi ro</option>
+                                    <option value="INTERNAL">INTERNAL — Nội bộ</option>
+                                    <option value="OTHER">OTHER — Khác</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Người tạo</label>
+                                <input type="text" id="note-created-by" class="w-full border p-2 rounded text-sm">
+                            </div>
+                            <div class="flex items-end">
+                                <div class="w-full flex gap-2">
+                                    <button onclick="saveNote()" id="note-save-btn" class="flex-1 bg-slate-600 text-white py-2 rounded hover:bg-slate-700 text-sm">+ Thêm</button>
+                                    <button onclick="resetNoteForm()" class="px-3 bg-gray-200 text-gray-700 py-2 rounded text-sm">Hủy</button>
+                                </div>
+                            </div>
+                            <div class="col-span-3">
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Nội dung ghi chú *</label>
+                                <textarea id="note-content" rows="2" placeholder="Nhập nội dung ghi chú..." class="w-full border p-2 rounded text-sm resize-none"></textarea>
+                            </div>
+                        </div>
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-slate-100"><tr>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Loại</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Nội dung</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Người tạo</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Thời gian</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Thao tác</th>
+                            </tr></thead>
+                            <tbody id="notes-list" class="bg-white divide-y divide-gray-100"></tbody>
+                        </table>
+                    </div>
+
+                    <!-- Panel: Điều kiện -->
+                    <div id="los-conditions-panel" class="hidden bg-white rounded-lg shadow p-5 mt-4 border-l-4 border-teal-600">
+                        <div class="flex justify-between items-center mb-3">
+                            <h3 class="font-semibold text-teal-700">📋 Điều kiện giải ngân: <span id="los-conditions-title" class="font-bold text-teal-900"></span></h3>
+                            <button onclick="closeLosPanel('conditions')" class="text-gray-400 hover:text-gray-600 text-xl">✕</button>
+                        </div>
+                        <div class="grid grid-cols-3 gap-3 mb-4 p-3 bg-gray-50 rounded-lg">
+                            <input type="hidden" id="cond-id"><input type="hidden" id="cond-app-id">
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Mã điều kiện *</label>
+                                <input type="text" id="cond-code" placeholder="VD: COLLATERAL_REQUIRED" class="w-full border p-2 rounded text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Tên điều kiện</label>
+                                <input type="text" id="cond-name" placeholder="Mô tả ngắn" class="w-full border p-2 rounded text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Loại điều kiện</label>
+                                <select id="cond-type" class="w-full border p-2 rounded text-sm">
+                                    <option value="COLLATERAL">COLLATERAL</option>
+                                    <option value="INSURANCE">INSURANCE</option>
+                                    <option value="INCOME">INCOME</option>
+                                    <option value="DOCUMENT">DOCUMENT</option>
+                                    <option value="OTHER">OTHER</option>
+                                </select>
+                            </div>
+                            <div class="flex items-center gap-4 col-span-2">
+                                <label class="flex items-center gap-2 text-sm cursor-pointer">
+                                    <input type="checkbox" id="cond-mandatory" checked class="rounded"> Bắt buộc
+                                </label>
+                                <label class="flex items-center gap-2 text-sm cursor-pointer">
+                                    <input type="checkbox" id="cond-satisfied" class="rounded"> Đã thỏa mãn
+                                </label>
+                            </div>
+                            <div class="flex items-end">
+                                <div class="w-full flex gap-2">
+                                    <button onclick="saveCondition()" id="cond-save-btn" class="flex-1 bg-teal-600 text-white py-2 rounded hover:bg-teal-700 text-sm">+ Thêm</button>
+                                    <button onclick="resetConditionForm()" class="px-3 bg-gray-200 text-gray-700 py-2 rounded text-sm">Hủy</button>
+                                </div>
+                            </div>
+                        </div>
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-teal-50"><tr>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Mã</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Tên điều kiện</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Loại</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Bắt buộc</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Thỏa mãn</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Thao tác</th>
+                            </tr></thead>
+                            <tbody id="conditions-list" class="bg-white divide-y divide-gray-100"></tbody>
+                        </table>
+                    </div>
+
+                    <!-- Panel: Snapshot -->
+                    <div id="los-snapshot-panel" class="hidden bg-white rounded-lg shadow p-5 mt-4 border-l-4 border-violet-600">
+                        <div class="flex justify-between items-center mb-3">
+                            <h3 class="font-semibold text-violet-700">👤 Thông tin khách hàng (Snapshot): <span id="los-snapshot-title" class="font-bold text-violet-900"></span></h3>
+                            <button onclick="closeLosPanel('snapshot')" class="text-gray-400 hover:text-gray-600 text-xl">✕</button>
+                        </div>
+                        <div class="grid grid-cols-3 gap-3 mb-4 p-3 bg-gray-50 rounded-lg">
+                            <input type="hidden" id="snap-id"><input type="hidden" id="snap-app-id">
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Khách hàng *</label>
+                                <select id="snap-cust-id" class="w-full border p-2 rounded text-sm"><option value="">Chọn khách hàng...</option></select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Họ tên</label>
+                                <input type="text" id="snap-full-name" placeholder="Tự động điền khi chọn KH" class="w-full border p-2 rounded text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">CMND/CCCD</label>
+                                <input type="text" id="snap-national-id" class="w-full border p-2 rounded text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Số điện thoại</label>
+                                <input type="text" id="snap-phone" class="w-full border p-2 rounded text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Email</label>
+                                <input type="text" id="snap-email" class="w-full border p-2 rounded text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Thu nhập hàng tháng (VND)</label>
+                                <input type="number" id="snap-income" placeholder="0" class="w-full border p-2 rounded text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Trạng thái KYC</label>
+                                <select id="snap-kyc" class="w-full border p-2 rounded text-sm">
+                                    <option value="PENDING">PENDING</option>
+                                    <option value="VERIFIED">VERIFIED</option>
+                                    <option value="FAILED">FAILED</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Phân khúc khách hàng</label>
+                                <select id="snap-segment" class="w-full border p-2 rounded text-sm">
+                                    <option value="INDIVIDUAL">INDIVIDUAL</option>
+                                    <option value="SME">SME</option>
+                                    <option value="CORPORATE">CORPORATE</option>
+                                    <option value="VIP">VIP</option>
+                                </select>
+                            </div>
+                            <div class="flex items-end">
+                                <div class="w-full flex gap-2">
+                                    <button onclick="saveSnapshot()" id="snap-save-btn" class="flex-1 bg-violet-600 text-white py-2 rounded hover:bg-violet-700 text-sm">+ Thêm</button>
+                                    <button onclick="resetSnapshotForm()" class="px-3 bg-gray-200 text-gray-700 py-2 rounded text-sm">Hủy</button>
+                                </div>
+                            </div>
+                        </div>
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-violet-50"><tr>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Họ tên</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">CMND/CCCD</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Thu nhập</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">KYC</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Phân khúc</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Thời gian</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Thao tác</th>
+                            </tr></thead>
+                            <tbody id="snapshot-list" class="bg-white divide-y divide-gray-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- SECTION: COLLATERAL -->
+                <div id="section-collateral" class="step-content">
+                    <div class="bg-white rounded-lg shadow p-6 mb-8">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="text-lg font-semibold">Quản lý Tài sản đảm bảo</h3>
+                        </div>
+                        <div class="grid grid-cols-3 gap-4">
+                            <select id="collateral-cust-id" class="border p-2 rounded">
+                                <option value="">Chọn khách hàng...</option>
+                            </select>
+                            <select id="collateral-application-id" class="border p-2 rounded">
+                                <option value="">Chọn hồ sơ vay...</option>
+                            </select>
+                            <input type="text" id="collateral-type" placeholder="Loại tài sản" class="border p-2 rounded">
+                            <input type="number" id="collateral-value" placeholder="Giá trị ước tính" class="border p-2 rounded">
+                            <input type="text" id="collateral-notes" placeholder="Mô tả tài sản / ghi chú" class="border p-2 rounded col-span-3">
+                            <input type="hidden" id="collateral-id">
+                            <button onclick="saveCollateral()" class="col-span-3 bg-indigo-600 text-white py-2 rounded hover:bg-indigo-700 transition" id="collateral-save-btn">Thêm tài sản</button>
+                        </div>
+                    </div>
+                    <!-- Filter bar -->
+                    <div class="bg-white rounded-lg shadow px-4 py-3 mb-3 flex flex-wrap items-center gap-3">
+                        <span class="text-sm font-medium text-gray-600 whitespace-nowrap">🔍 Tìm kiếm:</span>
+                        <select id="filter-cust-id" onchange="applyCollateralFilter()" class="border p-2 rounded text-sm flex-1 min-w-40">
+                            <option value="">— Tất cả khách hàng —</option>
+                        </select>
+                        <input type="text" id="filter-coll-type" oninput="applyCollateralFilter()" placeholder="Lọc theo loại tài sản..." class="border p-2 rounded text-sm flex-1 min-w-40">
+                        <button onclick="clearCollateralFilter()" class="px-3 py-2 bg-gray-100 text-gray-600 text-sm rounded hover:bg-gray-200 transition whitespace-nowrap">✕ Xóa lọc</button>
+                        <span id="collateral-count" class="text-xs text-gray-400 whitespace-nowrap"></span>
+                    </div>
+
+                    <div class="bg-white rounded-lg shadow overflow-hidden">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Khách hàng</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Loại</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Giá trị</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Ghi chú</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="collateral-list" class="bg-white divide-y divide-gray-200"></tbody>
+                        </table>
+                    </div>
+
+                    <!-- VALUATION PANEL -->
+                    <div id="valuation-panel" class="hidden bg-white rounded-lg shadow p-6 mt-4 border-l-4 border-indigo-500">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-lg font-semibold text-indigo-700">📋 Định giá tài sản: <span id="val-panel-title" class="font-bold"></span></h3>
+                            <button onclick="closeValuationPanel()" class="text-gray-400 hover:text-gray-600 text-xl font-bold">✕</button>
+                        </div>
+                        <div class="grid grid-cols-3 gap-3 mb-4 p-4 bg-gray-50 rounded-lg">
+                            <input type="hidden" id="val-id">
+                            <input type="hidden" id="val-collateral-id">
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Giá thị trường (VND) *</label>
+                                <input type="number" id="val-market-value" placeholder="VD: 500000000" class="w-full border p-2 rounded text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Giá bán ép (VND) *</label>
+                                <input type="number" id="val-forced-sale-value" placeholder="VD: 400000000" class="w-full border p-2 rounded text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Tổ chức định giá</label>
+                                <input type="text" id="val-provider" placeholder="VD: Công ty Thẩm định A" class="w-full border p-2 rounded text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Ngày định giá</label>
+                                <input type="date" id="val-date" class="w-full border p-2 rounded text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Ngày hết hạn</label>
+                                <input type="date" id="val-expiry-date" class="w-full border p-2 rounded text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">URL báo cáo</label>
+                                <input type="text" id="val-report-url" placeholder="local://bao-cao.pdf" class="w-full border p-2 rounded text-sm">
+                            </div>
+                            <div class="col-span-3 flex gap-2">
+                                <button onclick="saveValuation()" id="val-save-btn" class="flex-1 bg-indigo-600 text-white py-2 rounded hover:bg-indigo-700 transition text-sm font-medium">+ Thêm định giá</button>
+                                <button onclick="resetValuationForm()" class="px-4 bg-gray-200 text-gray-700 py-2 rounded hover:bg-gray-300 transition text-sm">Hủy</button>
+                            </div>
+                        </div>
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-indigo-50">
+                                <tr>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Tổ chức định giá</th>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Giá thị trường</th>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Giá bán ép</th>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Ngày định giá</th>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Hết hạn</th>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="valuation-list" class="bg-white divide-y divide-gray-200"></tbody>
+                        </table>
+                    </div>
+
+                    <!-- OWNERS PANEL -->
+                    <div id="owners-panel" class="hidden bg-white rounded-lg shadow p-6 mt-4 border-l-4 border-green-500">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-lg font-semibold text-green-700">👤 Chủ sở hữu tài sản: <span id="owners-panel-title" class="font-bold"></span></h3>
+                            <button onclick="closeOwnersPanel()" class="text-gray-400 hover:text-gray-600 text-xl font-bold">✕</button>
+                        </div>
+                        <div class="grid grid-cols-3 gap-3 mb-4 p-4 bg-gray-50 rounded-lg">
+                            <input type="hidden" id="owner-id">
+                            <input type="hidden" id="owner-collateral-id">
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Tên chủ sở hữu *</label>
+                                <input type="text" id="owner-name" placeholder="Họ và tên" class="w-full border p-2 rounded text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">CMND/CCCD</label>
+                                <input type="text" id="owner-national-id" placeholder="Số giấy tờ tùy thân" class="w-full border p-2 rounded text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Tỷ lệ sở hữu (%) *</label>
+                                <input type="number" id="owner-ratio" placeholder="VD: 100" min="0.01" max="100" step="0.01" class="w-full border p-2 rounded text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Mối quan hệ</label>
+                                <select id="owner-relationship" class="w-full border p-2 rounded text-sm">
+                                    <option value="SELF">Chính chủ (SELF)</option>
+                                    <option value="SPOUSE">Vợ/Chồng (SPOUSE)</option>
+                                    <option value="PARENT">Bố/Mẹ (PARENT)</option>
+                                    <option value="CHILD">Con (CHILD)</option>
+                                    <option value="SIBLING">Anh/Chị/Em (SIBLING)</option>
+                                    <option value="OTHER">Khác (OTHER)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Khách hàng trong hệ thống</label>
+                                <select id="owner-customer-id" class="w-full border p-2 rounded text-sm">
+                                    <option value="">— Không liên kết —</option>
+                                </select>
+                            </div>
+                            <div class="flex items-end">
+                                <div class="w-full flex gap-2">
+                                    <button onclick="saveOwner()" id="owner-save-btn" class="flex-1 bg-green-600 text-white py-2 rounded hover:bg-green-700 transition text-sm font-medium">+ Thêm chủ sở hữu</button>
+                                    <button onclick="resetOwnerForm()" class="px-4 bg-gray-200 text-gray-700 py-2 rounded hover:bg-gray-300 transition text-sm">Hủy</button>
+                                </div>
+                            </div>
+                        </div>
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-green-50">
+                                <tr>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Tên chủ sở hữu</th>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">CMND/CCCD</th>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Tỷ lệ sở hữu</th>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Mối quan hệ</th>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Khách hàng</th>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="owners-list" class="bg-white divide-y divide-gray-200"></tbody>
+                        </table>
+                    </div>
+
+                    <!-- LEGAL CHECKS PANEL -->
+                    <div id="legal-panel" class="hidden bg-white rounded-lg shadow p-6 mt-4 border-l-4 border-orange-500">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-lg font-semibold text-orange-700">⚖️ Kiểm tra pháp lý: <span id="legal-panel-title" class="font-bold"></span></h3>
+                            <button onclick="closeLegalPanel()" class="text-gray-400 hover:text-gray-600 text-xl font-bold">✕</button>
+                        </div>
+                        <div class="grid grid-cols-3 gap-3 mb-4 p-4 bg-gray-50 rounded-lg">
+                            <input type="hidden" id="legal-id">
+                            <input type="hidden" id="legal-collateral-id">
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Kết quả pháp lý *</label>
+                                <select id="legal-status" class="w-full border p-2 rounded text-sm">
+                                    <option value="CLEAR">✅ CLEAR — Hợp lệ</option>
+                                    <option value="FAILED">❌ FAILED — Không hợp lệ</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Số đăng ký / Mã hồ sơ</label>
+                                <input type="text" id="legal-reg-no" placeholder="VD: REG-2026-001" class="w-full border p-2 rounded text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Người kiểm tra</label>
+                                <input type="text" id="legal-checked-by" placeholder="Họ tên / mã nhân viên" class="w-full border p-2 rounded text-sm">
+                            </div>
+                            <div class="col-span-3">
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Kết quả chi tiết</label>
+                                <textarea id="legal-check-result" rows="2" placeholder="Mô tả kết quả kiểm tra pháp lý..." class="w-full border p-2 rounded text-sm resize-none"></textarea>
+                            </div>
+                            <div class="col-span-3 flex gap-2">
+                                <button onclick="saveLegalCheck()" id="legal-save-btn" class="flex-1 bg-orange-600 text-white py-2 rounded hover:bg-orange-700 transition text-sm font-medium">+ Thêm kiểm tra pháp lý</button>
+                                <button onclick="resetLegalForm()" class="px-4 bg-gray-200 text-gray-700 py-2 rounded hover:bg-gray-300 transition text-sm">Hủy</button>
+                            </div>
+                        </div>
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-orange-50">
+                                <tr>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Kết quả</th>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Số đăng ký</th>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Chi tiết</th>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Người kiểm tra</th>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Thời gian</th>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="legal-list" class="bg-white divide-y divide-gray-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- SECTION: LMS (Loan Management) -->
+                <div id="section-lms" class="step-content">
+                    <!-- Form tạo/sửa tài khoản vay -->
+                    <div class="bg-white rounded-lg shadow p-5 mb-4">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-lg font-semibold text-emerald-700" id="lms-form-title">Tạo Tài Khoản Vay Mới</h3>
+                            <button onclick="resetLoanForm()" id="lms-cancel-btn" class="hidden px-3 py-1.5 text-sm bg-gray-200 text-gray-700 rounded hover:bg-gray-300">✕ Hủy</button>
+                        </div>
+                        <input type="hidden" id="loan-id">
+                        <div class="grid grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Hồ sơ vay *</label>
+                                <select id="loan-app-id" class="w-full border p-2 rounded text-sm"><option value="">Chọn hồ sơ vay...</option></select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Khách hàng *</label>
+                                <select id="loan-cust-id" class="w-full border p-2 rounded text-sm"><option value="">Chọn khách hàng...</option></select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Sản phẩm vay *</label>
+                                <select id="loan-prod-id" class="w-full border p-2 rounded text-sm"><option value="">Chọn sản phẩm...</option></select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Số tiền vay (VND) *</label>
+                                <input type="number" id="loan-principal" placeholder="VD: 100000000" class="w-full border p-2 rounded text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Kỳ hạn (tháng) *</label>
+                                <input type="number" id="loan-tenor" placeholder="VD: 12" min="1" class="w-full border p-2 rounded text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Lãi suất (%/năm)</label>
+                                <input type="number" id="loan-rate" placeholder="VD: 8.5" step="0.01" class="w-full border p-2 rounded text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Ngày bắt đầu</label>
+                                <input type="date" id="loan-start-date" class="w-full border p-2 rounded text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Trạng thái</label>
+                                <select id="loan-status" class="w-full border p-2 rounded text-sm">
+                                    <option value="ACTIVE">ACTIVE</option>
+                                    <option value="CLOSED">CLOSED</option>
+                                    <option value="DEFAULTED">DEFAULTED</option>
+                                    <option value="WRITTEN_OFF">WRITTEN_OFF</option>
+                                </select>
+                            </div>
+                            <div class="flex items-end">
+                                <button onclick="saveLoan()" id="lms-save-btn" class="w-full bg-emerald-600 text-white py-2 rounded hover:bg-emerald-700 transition font-medium text-sm">+ Tạo tài khoản vay</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bảng loan accounts -->
+                    <div class="bg-white rounded-lg shadow overflow-hidden mb-4">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-800 text-white">
+                                <tr>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase">Số tài khoản</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase">Khách hàng</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase">Dư nợ gốc</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase">Lãi suất</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase">Kỳ hạn</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase">Ngày bắt đầu</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase">Trạng thái</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="loan-list" class="bg-white divide-y divide-gray-200"></tbody>
+                        </table>
+                    </div>
+
+                    <!-- Panel lịch trả nợ -->
+                    <div id="lms-schedule-panel" class="hidden bg-white rounded-lg shadow p-5 border-l-4 border-emerald-500">
+                        <div class="flex justify-between items-center mb-3">
+                            <h3 class="font-semibold text-emerald-700">📅 Lịch trả nợ: <span id="lms-schedule-title" class="font-bold"></span></h3>
+                            <button onclick="document.getElementById('lms-schedule-panel').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 text-xl">✕</button>
+                        </div>
+                        <div id="lms-schedule-summary" class="grid grid-cols-4 gap-3 mb-4 p-3 bg-emerald-50 rounded-lg text-sm"></div>
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-emerald-50"><tr>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Kỳ</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Ngày đến hạn</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Gốc</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Lãi</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Tổng</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Còn lại</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Trạng thái</th>
+                            </tr></thead>
+                            <tbody id="lms-schedule-list" class="bg-white divide-y divide-gray-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- SECTION: DOCUMENTS -->
+                <div id="section-docs" class="step-content">
+                    <!-- Form tạo/sửa tài liệu -->
+                    <div class="bg-white rounded-lg shadow p-5 mb-4">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-lg font-semibold text-blue-700" id="doc-form-title">Thêm Tài Liệu Mới</h3>
+                            <button onclick="resetDocForm()" id="doc-cancel-btn" class="hidden px-3 py-1.5 text-sm bg-gray-200 text-gray-700 rounded hover:bg-gray-300">✕ Hủy</button>
+                        </div>
+                        <input type="hidden" id="doc-id">
+                        <div class="grid grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Khách hàng *</label>
+                                <select id="doc-cust-id" class="w-full border p-2 rounded text-sm"><option value="">Chọn khách hàng...</option></select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Hồ sơ vay</label>
+                                <select id="doc-app-id" class="w-full border p-2 rounded text-sm"><option value="">— Không liên kết —</option></select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Loại tài liệu *</label>
+                                <select id="doc-type" class="w-full border p-2 rounded text-sm">
+                                    <option value="NATIONAL_ID">CMND/CCCD</option>
+                                    <option value="PASSPORT">Hộ chiếu</option>
+                                    <option value="DRIVER_LICENSE">Bằng lái xe</option>
+                                    <option value="INCOME_PROOF">Chứng minh thu nhập</option>
+                                    <option value="BANK_STATEMENT">Sao kê ngân hàng</option>
+                                    <option value="PROPERTY_PAPER">Giấy tờ bất động sản</option>
+                                    <option value="OTHER">Khác</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Tên tài liệu</label>
+                                <input type="text" id="doc-name" placeholder="VD: CCCD mặt trước" class="w-full border p-2 rounded text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Số tài liệu</label>
+                                <input type="text" id="doc-no" placeholder="VD: 012345678901" class="w-full border p-2 rounded text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Trạng thái</label>
+                                <select id="doc-status" class="w-full border p-2 rounded text-sm">
+                                    <option value="UPLOADED">UPLOADED</option>
+                                    <option value="PENDING">PENDING</option>
+                                    <option value="VERIFIED">VERIFIED</option>
+                                    <option value="REJECTED">REJECTED</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Ngày cấp</label>
+                                <input type="date" id="doc-issue-date" class="w-full border p-2 rounded text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Ngày hết hạn</label>
+                                <input type="date" id="doc-expiry-date" class="w-full border p-2 rounded text-sm">
+                            </div>
+                            <div class="flex items-end">
+                                <button onclick="saveDoc()" id="doc-save-btn" class="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700 transition text-sm font-medium">+ Thêm tài liệu</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bảng documents -->
+                    <div class="bg-white rounded-lg shadow overflow-hidden mb-4">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-800 text-white">
+                                <tr>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase">Khách hàng</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase">Loại</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase">Tên tài liệu</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase">Số</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase">Trạng thái</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="doc-list" class="bg-white divide-y divide-gray-200"></tbody>
+                        </table>
+                    </div>
+
+                    <!-- Sub-panel: Files -->
+                    <div id="doc-files-panel" class="hidden bg-white rounded-lg shadow p-5 mb-4 border-l-4 border-blue-500">
+                        <div class="flex justify-between items-center mb-3">
+                            <h3 class="font-semibold text-blue-700">📎 File đính kèm: <span id="doc-files-title" class="font-bold"></span></h3>
+                            <button onclick="closeDocPanel('files')" class="text-gray-400 hover:text-gray-600 text-xl">✕</button>
+                        </div>
+                        <div class="grid grid-cols-3 gap-3 mb-4 p-3 bg-gray-50 rounded-lg">
+                            <input type="hidden" id="file-id"><input type="hidden" id="file-doc-id">
+                            <div><label class="block text-xs font-medium text-gray-600 mb-1">Tên file *</label><input type="text" id="file-name" placeholder="VD: cccd-mat-truoc.jpg" class="w-full border p-2 rounded text-sm"></div>
+                            <div><label class="block text-xs font-medium text-gray-600 mb-1">URL / Đường dẫn *</label><input type="text" id="file-url" placeholder="s3://bucket/path/file.jpg" class="w-full border p-2 rounded text-sm"></div>
+                            <div><label class="block text-xs font-medium text-gray-600 mb-1">MIME type</label>
+                                <select id="file-mime" class="w-full border p-2 rounded text-sm">
+                                    <option value="application/pdf">PDF</option>
+                                    <option value="image/jpeg">JPEG</option>
+                                    <option value="image/png">PNG</option>
+                                    <option value="application/msword">Word</option>
+                                </select>
+                            </div>
+                            <div><label class="block text-xs font-medium text-gray-600 mb-1">Kích thước (bytes)</label><input type="number" id="file-size" placeholder="1024" class="w-full border p-2 rounded text-sm"></div>
+                            <div><label class="block text-xs font-medium text-gray-600 mb-1">Nơi lưu trữ</label>
+                                <select id="file-provider" class="w-full border p-2 rounded text-sm">
+                                    <option value="LOCAL">LOCAL</option><option value="S3">S3</option><option value="GCS">GCS</option>
+                                </select>
+                            </div>
+                            <div><label class="block text-xs font-medium text-gray-600 mb-1">Người upload</label><input type="text" id="file-uploader" class="w-full border p-2 rounded text-sm"></div>
+                            <div class="col-span-3 flex gap-2">
+                                <button onclick="saveDocFile()" id="file-save-btn" class="flex-1 bg-blue-600 text-white py-2 rounded hover:bg-blue-700 text-sm">+ Thêm file</button>
+                                <button onclick="resetDocFileForm()" class="px-4 bg-gray-200 text-gray-700 py-2 rounded text-sm">Hủy</button>
+                            </div>
+                        </div>
+                        <table class="min-w-full divide-y divide-gray-200"><thead class="bg-blue-50"><tr>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Tên file</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">URL</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">MIME</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Provider</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Người upload</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Thao tác</th>
+                        </tr></thead><tbody id="doc-files-list" class="bg-white divide-y divide-gray-100"></tbody></table>
+                    </div>
+
+                    <!-- Sub-panel: OCR -->
+                    <div id="doc-ocr-panel" class="hidden bg-white rounded-lg shadow p-5 mb-4 border-l-4 border-purple-500">
+                        <div class="flex justify-between items-center mb-3">
+                            <h3 class="font-semibold text-purple-700">🔍 Kết quả OCR: <span id="doc-ocr-title" class="font-bold"></span></h3>
+                            <button onclick="closeDocPanel('ocr')" class="text-gray-400 hover:text-gray-600 text-xl">✕</button>
+                        </div>
+                        <div class="grid grid-cols-3 gap-3 mb-4 p-3 bg-gray-50 rounded-lg">
+                            <input type="hidden" id="ocr-id"><input type="hidden" id="ocr-doc-id">
+                            <div><label class="block text-xs font-medium text-gray-600 mb-1">Nhà cung cấp OCR</label><input type="text" id="ocr-provider" placeholder="VD: GOOGLE_VISION" class="w-full border p-2 rounded text-sm"></div>
+                            <div><label class="block text-xs font-medium text-gray-600 mb-1">Độ tin cậy (%)</label><input type="number" id="ocr-score" placeholder="0-100" min="0" max="100" class="w-full border p-2 rounded text-sm"></div>
+                            <div><label class="block text-xs font-medium text-gray-600 mb-1">Thời gian xử lý</label><input type="datetime-local" id="ocr-processed-at" class="w-full border p-2 rounded text-sm"></div>
+                            <div class="col-span-3"><label class="block text-xs font-medium text-gray-600 mb-1">Nội dung OCR</label><textarea id="ocr-text" rows="3" placeholder="Văn bản trích xuất từ tài liệu..." class="w-full border p-2 rounded text-sm resize-none"></textarea></div>
+                            <div class="col-span-3 flex gap-2">
+                                <button onclick="saveDocOcr()" id="ocr-save-btn" class="flex-1 bg-purple-600 text-white py-2 rounded hover:bg-purple-700 text-sm">+ Thêm OCR</button>
+                                <button onclick="resetDocOcrForm()" class="px-4 bg-gray-200 text-gray-700 py-2 rounded text-sm">Hủy</button>
+                            </div>
+                        </div>
+                        <table class="min-w-full divide-y divide-gray-200"><thead class="bg-purple-50"><tr>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Provider</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Độ tin cậy</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Nội dung (tóm tắt)</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Thời gian</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Thao tác</th>
+                        </tr></thead><tbody id="doc-ocr-list" class="bg-white divide-y divide-gray-100"></tbody></table>
+                    </div>
+
+                    <!-- Sub-panel: Verification -->
+                    <div id="doc-verify-panel" class="hidden bg-white rounded-lg shadow p-5 mb-4 border-l-4 border-orange-500">
+                        <div class="flex justify-between items-center mb-3">
+                            <h3 class="font-semibold text-orange-700">✅ Xác minh tài liệu: <span id="doc-verify-title" class="font-bold"></span></h3>
+                            <button onclick="closeDocPanel('verify')" class="text-gray-400 hover:text-gray-600 text-xl">✕</button>
+                        </div>
+                        <div class="grid grid-cols-3 gap-3 mb-4 p-3 bg-gray-50 rounded-lg">
+                            <input type="hidden" id="verify-id"><input type="hidden" id="verify-doc-id">
+                            <div><label class="block text-xs font-medium text-gray-600 mb-1">Kết quả xác minh *</label>
+                                <select id="verify-status" class="w-full border p-2 rounded text-sm">
+                                    <option value="VERIFIED">✅ VERIFIED — Hợp lệ</option>
+                                    <option value="REJECTED">❌ REJECTED — Từ chối</option>
+                                </select>
+                            </div>
+                            <div><label class="block text-xs font-medium text-gray-600 mb-1">Người xác minh</label><input type="text" id="verify-by" class="w-full border p-2 rounded text-sm"></div>
+                            <div><label class="block text-xs font-medium text-gray-600 mb-1">Lý do từ chối</label><input type="text" id="verify-reason" placeholder="Điền nếu bị từ chối" class="w-full border p-2 rounded text-sm"></div>
+                            <div class="col-span-3"><label class="block text-xs font-medium text-gray-600 mb-1">Ghi chú</label><input type="text" id="verify-remarks" placeholder="Ghi chú thêm..." class="w-full border p-2 rounded text-sm"></div>
+                            <div class="col-span-3 flex gap-2">
+                                <button onclick="saveDocVerify()" id="verify-save-btn" class="flex-1 bg-orange-600 text-white py-2 rounded hover:bg-orange-700 text-sm">+ Thêm xác minh</button>
+                                <button onclick="resetDocVerifyForm()" class="px-4 bg-gray-200 text-gray-700 py-2 rounded text-sm">Hủy</button>
+                            </div>
+                        </div>
+                        <table class="min-w-full divide-y divide-gray-200"><thead class="bg-orange-50"><tr>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Kết quả</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Người xác minh</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Lý do từ chối</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Ghi chú</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Thời gian</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Thao tác</th>
+                        </tr></thead><tbody id="doc-verify-list" class="bg-white divide-y divide-gray-100"></tbody></table>
+                    </div>
+                </div>
+
+                <!-- SECTION: SERVICE MANAGEMENT -->
+                <div id="section-services" class="step-content">
+                    <!-- Header bar -->
+                    <div class="bg-white rounded-lg shadow p-4 mb-4 flex items-center justify-between">
+                        <div class="flex items-center gap-4">
+                            <span class="text-sm text-gray-500">Tự động làm mới:</span>
+                            <label class="flex items-center gap-1 text-sm cursor-pointer">
+                                <input type="checkbox" id="svc-auto-refresh" checked onchange="toggleAutoRefresh()" class="rounded">
+                                <span>Mỗi 5 giây</span>
+                            </label>
+                            <span id="svc-last-refresh" class="text-xs text-gray-400"></span>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="svcStartAll()" class="px-3 py-1.5 bg-green-600 text-white text-sm rounded hover:bg-green-700 transition font-medium">▶ Khởi động tất cả</button>
+                            <button onclick="svcStopAll()" class="px-3 py-1.5 bg-red-600 text-white text-sm rounded hover:bg-red-700 transition font-medium">⏹ Dừng tất cả</button>
+                            <button onclick="loadServices()" class="px-3 py-1.5 bg-gray-200 text-gray-700 text-sm rounded hover:bg-gray-300 transition">🔄 Làm mới</button>
+                        </div>
+                    </div>
+
+                    <!-- Service table -->
+                    <div class="bg-white rounded-lg shadow overflow-hidden mb-4">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-800 text-white">
+                                <tr>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider">Dịch vụ</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider">Port</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider">Trạng thái</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider">PID</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider">JAR</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider w-64">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="svc-table-body" class="bg-white divide-y divide-gray-200">
+                                <tr><td colspan="6" class="px-4 py-8 text-center text-gray-400">Đang tải...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Log viewer -->
+                    <div id="svc-log-panel" class="hidden bg-gray-900 rounded-lg shadow p-4">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-white font-semibold text-sm">📋 Log: <span id="svc-log-title" class="text-green-400"></span></h3>
+                            <div class="flex gap-2">
+                                <select id="svc-log-lines" onchange="refreshLog()" class="text-xs bg-gray-700 text-white border border-gray-600 rounded px-2 py-1">
+                                    <option value="50">50 dòng</option>
+                                    <option value="100" selected>100 dòng</option>
+                                    <option value="200">200 dòng</option>
+                                    <option value="500">500 dòng</option>
+                                </select>
+                                <button onclick="refreshLog()" class="text-xs bg-gray-700 text-white px-2 py-1 rounded hover:bg-gray-600">🔄 Làm mới</button>
+                                <button onclick="closeSvcLog()" class="text-xs bg-gray-700 text-white px-3 py-1 rounded hover:bg-gray-600">✕ Đóng</button>
+                            </div>
+                        </div>
+                        <pre id="svc-log-content" class="text-green-300 text-xs overflow-auto max-h-96 whitespace-pre-wrap font-mono leading-relaxed"></pre>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <script>
+        // Ports from microservices
+        const PORTS = {
+            AUTH: '8093',
+            CUSTOMER: '8081',
+            PRODUCT: '8082',
+            LOS: '8083',
+            DOCUMENT: '8084',
+            COLLATERAL: '8092',
+            APPROVAL: '8087',
+            LMS: '8090'
+        };
+
+        // Toggle mock mode for offline testing
+        const MOCK_MODE = false; // set to true to use frontend offline mock data
+
+        // In-memory mock state for offline testing
+        const _mockState = {
+            users: [
+                { username: 'approver', full_name: 'Nguyen Approver', role: 'CREDIT_MANAGER' },
+                { username: 'clerk', full_name: 'Nguyen Clerk', role: 'CLERK' }
+            ],
+            customers: [
+                { id: 'c-1', full_name: 'Tran Van A', national_id: '012345678', status: 'ACTIVE' },
+                { id: 'c-2', full_name: 'Le Thi B', national_id: '987654321', status: 'ACTIVE' }
+            ],
+            products: [
+                { id: 'p-1', product_name: 'Vay Tiêu Dùng' },
+                { id: 'p-2', product_name: 'Vay Kinh Doanh' }
+            ],
+            applications: [],
+            approvals: [],
+            loans: [],
+            collaterals: [
+                {
+                    id: 'col-1',
+                    customer_id: 'c-1',
+                    collateral_type: 'Nhà ở',
+                    estimated_value: 500000000,
+                    notes: 'Đảm bảo chính'
+                }
+            ]
+        };
+
+        function wait(ms = 200) {
+            return new Promise(r => setTimeout(r, ms));
+        }
+
+        async function mockApi(port, path, method = 'GET', body = null) {
+            await wait(150);
+            // normalize
+            const p = path.split('?')[0];
+            try {
+                // Auth
+                if (p === '/auth/login' && method === 'POST') {
+                    const { username, password } = body || {};
+                    const user = _mockState.users.find(u => u.username === username);
+                    if (!user || password !== '123456') return Promise.reject({ message: 'Invalid credentials' });
+                    return { token: 'mock-token-' + username, user };
+                }
+
+                // Customers search/list
+                if (p === '/customers/search' && method === 'GET') {
+                    return _mockState.customers;
+                }
+                if (p === '/customers' && method === 'POST') {
+                    const id = 'c-' + (Date.now() % 100000);
+                    const c = Object.assign({ id, status: 'ACTIVE' }, body);
+                    _mockState.customers.push(c);
+                    return c;
+                }
+
+                // Products
+                if (p === '/loan-products' && method === 'GET') return _mockState.products;
+
+                // Collaterals
+                if (p === '/collaterals' && method === 'GET') return _mockState.collaterals;
+                if (p === '/collaterals' && method === 'POST') {
+                    if (!body.application_id || !body.customer_id) return Promise.reject({ message: 'application_id and customer_id are required' });
+                    const id = 'col-' + (Date.now() % 100000);
+                    const coll = Object.assign({ id, description: body.description || body.notes || '' }, body);
+                    _mockState.collaterals.push(coll);
+                    return coll;
+                }
+                if (p.startsWith('/collaterals/') && method === 'PUT') {
+                    const id = p.split('/')[2];
+                    const coll = _mockState.collaterals.find(c => c.id === id);
+                    if (!coll) return Promise.reject({ message: 'Collateral not found' });
+                    Object.assign(coll, body);
+                    return coll;
+                }
+                if (p.startsWith('/collaterals/') && method === 'DELETE') {
+                    const id = p.split('/')[2];
+                    _mockState.collaterals = _mockState.collaterals.filter(c => c.id !== id);
+                    return { ok: true };
+                }
+
+                // LOS applications
+                if (p === '/loan-applications' && method === 'POST') {
+                    const id = 'a-' + (Date.now() % 100000);
+                    const app = Object.assign({ id, application_no: 'APP' + Date.now(), status: 'DRAFT' }, body);
+                    _mockState.applications.push(app);
+                    return app;
+                }
+                if (p === '/loan-applications' && method === 'GET') return _mockState.applications;
+                if (p.startsWith('/loan-applications/') && p.endsWith('/submit') && method === 'POST') {
+                    const id = p.split('/')[2];
+                    const app = _mockState.applications.find(a => a.id === id);
+                    if (!app) return Promise.reject({ message: 'Application not found' });
+                    app.status = 'SUBMITTED';
+                    return { ok: true };
+                }
+
+                // Approval
+                if (p === '/approval-requests' && method === 'POST') {
+                    const id = 'r-' + (Date.now() % 100000);
+                    const req = Object.assign({ id, status: 'PENDING' }, body);
+                    _mockState.approvals.push(req);
+                    return req;
+                }
+                if (p.startsWith('/approval-requests/') && p.endsWith('/actions') && method === 'POST') {
+                    const id = p.split('/')[2];
+                    const ap = _mockState.approvals.find(r => r.id === id);
+                    if (!ap) return Promise.reject({ message: 'Approval not found' });
+                    const { action } = body || {};
+                    ap.status = action === 'APPROVE' ? 'APPROVED' : 'REJECTED';
+                    // if approved, find related application and set status
+                    if (action === 'APPROVE' && ap.application_id) {
+                        const app = _mockState.applications.find(a => a.id === ap.application_id);
+                        if (app) app.status = 'APPROVED';
+                    }
+                    return { ok: true };
+                }
+
+                // LMS loans
+                if (p === '/loan-accounts' && method === 'GET') return _mockState.loans;
+
+                return Promise.reject({ message: 'Mock endpoint not implemented: ' + path });
+            } catch (err) {
+                return Promise.reject(err);
+            }
+        }
+
+        let state = {
+            token: '',
+            user: null,
+            customers: [],
+            products: [],
+            applications: [],
+            collaterals: [],
+            editingCollateralId: null
+        };
+
+        function saveAuth() {
+            if (state.token) localStorage.setItem('fe_token', state.token);
+            if (state.user) localStorage.setItem('fe_user', JSON.stringify(state.user));
+        }
+
+        function loadAuth() {
+            const t = localStorage.getItem('fe_token');
+            const u = localStorage.getItem('fe_user');
+            if (t && u) {
+                try {
+                    state.token = t;
+                    state.user = JSON.parse(u);
+                    document.getElementById('login-overlay').classList.add('hidden');
+                    document.getElementById('main-ui').classList.remove('hidden');
+                    updateUserDisplay();
+                    loadInitialData().catch(err => console.warn('loadInitialData error:', err));
+                } catch (e) {
+                    clearAuth();
+                }
+            }
+        }
+
+        function clearAuth() {
+            localStorage.removeItem('fe_token');
+            localStorage.removeItem('fe_user');
+            state.token = '';
+            state.user = null;
+        }
+
+        function hasRole(roles = []) {
+            if (!state.user || !state.user.role) return false;
+            const r = state.user.role.toString().toLowerCase();
+            return roles.some(rr => r.includes(rr.toString().toLowerCase()));
+        }
+
+        function logout() {
+            clearAuth();
+            document.getElementById('login-overlay').classList.remove('hidden');
+            document.getElementById('main-ui').classList.add('hidden');
+            document.getElementById('login-password').value = '';
+            document.getElementById('login-username').focus();
+            document.getElementById('user-display').innerText = '...';
+            document.getElementById('user-role').innerText = '';
+            const statusBar = document.getElementById('status-bar');
+            if (statusBar) statusBar.innerHTML = '';
+        }
+
+        function updateUserDisplay() {
+            document.getElementById('user-display').innerText = state.user ? `${state.user.full_name} (${state.user.username})` : '...';
+            document.getElementById('user-role').innerText = state.user ? `Vai trò: ${state.user.role}` : '';
+            const statusBar = document.getElementById('status-bar');
+            if (statusBar) statusBar.innerHTML = state.user ? `<span class="px-2 py-1 bg-blue-50 text-blue-700 rounded text-sm">${state.user.role}</span>` : '';
+        }
+
+        document.addEventListener('DOMContentLoaded', () => loadAuth());
+
+        async function callApi(port, path, method = 'GET', body = null) {
+            if (MOCK_MODE) {
+                try {
+                    return await mockApi(port, path, method, body);
+                } catch (err) {
+                    alert('Mock Lỗi: ' + (err.message || JSON.stringify(err)));
+                    throw err;
+                }
+            }
+
+            const url = `/proxy/localhost:${port}/api/v1${path}`;
+            const headers = { 'Content-Type': 'application/json' };
+            if (state.token) headers['Authorization'] = `Bearer ${state.token}`;
+
+            try {
+                const response = await fetch(url, {
+                    method,
+                    headers,
+                    body: body ? JSON.stringify(body) : null
+                });
+                if (response.status === 204) return null;
+                const text = await response.text();
+                const data = text ? JSON.parse(text) : null;
+                if (!response.ok) throw new Error((data && data.message) || 'API Error');
+                return data;
+            } catch (err) {
+                // Chỉ alert khi user chủ động ghi dữ liệu, không alert khi load ngầm
+                if (method !== 'GET') {
+                    alert('Lỗi: ' + err.message);
+                } else {
+                    console.error(`[API] GET ${url} failed:`, err.message);
+                }
+                throw err;
+            }
+        }
+
+        async function handleLogin() {
+            const body = {
+                username: document.getElementById('login-username').value,
+                password: document.getElementById('login-password').value
+            };
+            const res = await callApi(PORTS.AUTH, '/auth/login', 'POST', body);
+            state.token = res.token;
+            state.user = res.user;
+            saveAuth();
+
+            document.getElementById('login-overlay').classList.add('hidden');
+            document.getElementById('main-ui').classList.remove('hidden');
+            updateUserDisplay();
+
+            loadInitialData();
+        }
+
+        function showSection(name) {
+            document.querySelectorAll('.step-content').forEach(el => el.classList.remove('active'));
+            document.getElementById(`section-${name}`).classList.add('active');
+            const titles = {
+                customer: 'Quản Lý Khách Hàng',
+                los: 'Hồ Sơ Vay Vốn',
+                collateral: 'Quản Lý Tài sản đảm bảo',
+                lms: 'Quản Lý Khoản Vay',
+                docs: '📄 Quản Lý Tài Liệu',
+                services: '⚙️ Quản Lý Dịch Vụ',
+            };
+            document.getElementById('section-title').innerText = titles[name] || name;
+
+            // Stop services auto-refresh when leaving
+            if (name !== 'services') stopAutoRefresh();
+
+            // Refresh data for the section
+            if (name === 'customer') loadCustomers();
+            if (name === 'los') { loadApplications(); loadProducts(); }
+            if (name === 'collateral') { loadCustomers(); loadApplications(); loadCollaterals(); }
+            if (name === 'lms') { loadApplications(); loadProducts(); loadLoans(); }
+            if (name === 'docs') loadDocs();
+            if (name === 'services') { loadServices(); startAutoRefresh(); }
+        }
+
+        async function loadInitialData() {
+            const results = await Promise.allSettled([
+                loadCustomers(),
+                loadProducts(),
+            ]);
+            // Load applications & collaterals after customers (cần state.customers)
+            await Promise.allSettled([
+                loadApplications(),
+                loadCollaterals(),
+            ]);
+            const failed = results.filter(r => r.status === 'rejected');
+            if (failed.length > 0) {
+                console.warn('Một số dữ liệu không tải được:', failed.map(r => r.reason));
+            }
+        }
+
+        async function loadCustomers() {
+            try {
+                const data = await callApi(PORTS.CUSTOMER, '/customers');
+                state.customers = data;
+                renderCustomers();
+                const options = '<option value="">Chọn khách hàng...</option>' +
+                    data.map(c => `<option value="${c.id}">${c.full_name} - ${c.national_id}</option>`).join('');
+                document.getElementById('los-cust-id').innerHTML = options;
+                const collateralSelect = document.getElementById('collateral-cust-id');
+                if (collateralSelect) collateralSelect.innerHTML = options;
+                const filterSel = document.getElementById('filter-cust-id');
+                if (filterSel) {
+                    filterSel.innerHTML = '<option value="">— Tất cả khách hàng —</option>' +
+                        data.map(c => `<option value="${c.id}">${c.full_name} - ${c.national_id}</option>`).join('');
+                }
+            } catch(e) {
+                document.getElementById('customer-list').innerHTML =
+                    `<tr><td colspan="4" class="px-6 py-6 text-center text-red-500">⚠️ Không tải được danh sách khách hàng: ${e.message}</td></tr>`;
+                throw e;
+            }
+        }
+
+        function renderCustomers() {
+            const tbody = document.getElementById('customer-list');
+            tbody.innerHTML = state.customers.map(c => `
+                <tr class="hover:bg-gray-50">
+                    <td class="px-6 py-4 font-medium text-gray-800">${c.full_name}</td>
+                    <td class="px-6 py-4 text-gray-600">${c.national_id}</td>
+                    <td class="px-6 py-4"><span class="px-2 py-0.5 bg-green-100 text-green-800 rounded-full text-xs font-medium">${c.status}</span></td>
+                    <td class="px-6 py-4">
+                        <button onclick="showCustomerDetail('${c.id}')"
+                            class="px-3 py-1 bg-blue-600 text-white text-xs rounded hover:bg-blue-700 transition">
+                            Chi tiết
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function createCustomer() {
+            const body = {
+                customer_type: 'INDIVIDUAL',
+                full_name: document.getElementById('cust-name').value,
+                national_id: document.getElementById('cust-id').value,
+                phone_number: document.getElementById('cust-phone').value,
+                email: document.getElementById('cust-email').value,
+                created_by: state.user.username
+            };
+            await callApi(PORTS.CUSTOMER, '/customers', 'POST', body);
+            alert('Tạo khách hàng thành công!');
+            loadCustomers();
+        }
+
+        async function loadCollaterals() {
+            try {
+                const data = await callApi(PORTS.COLLATERAL, '/collaterals');
+                state.collaterals = data;
+                renderCollaterals();
+            } catch(e) {
+                document.getElementById('collateral-list').innerHTML =
+                    `<tr><td colspan="5" class="px-6 py-6 text-center text-red-500">⚠️ Không tải được tài sản đảm bảo: ${e.message}</td></tr>`;
+                throw e;
+            }
+        }
+
+        function renderCollaterals() {
+            const tbody = document.getElementById('collateral-list');
+            const custFilter = (document.getElementById('filter-cust-id') || {}).value || '';
+            const typeFilter = ((document.getElementById('filter-coll-type') || {}).value || '').toLowerCase().trim();
+
+            const filtered = state.collaterals.filter(c => {
+                if (custFilter && c.customer_id !== custFilter) return false;
+                if (typeFilter && !(c.collateral_type || '').toLowerCase().includes(typeFilter)) return false;
+                return true;
+            });
+
+            const countEl = document.getElementById('collateral-count');
+            if (countEl) {
+                const total = state.collaterals.length;
+                countEl.innerText = filtered.length === total
+                    ? `${total} tài sản`
+                    : `${filtered.length} / ${total} tài sản`;
+                countEl.className = 'text-xs whitespace-nowrap ' + (filtered.length < total ? 'text-blue-600 font-medium' : 'text-gray-400');
+            }
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="px-6 py-8 text-center text-gray-400 italic">Không tìm thấy tài sản nào phù hợp.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(c => {
+                const customer = state.customers.find(x => x.id === c.customer_id);
+                return `
+                <tr class="hover:bg-gray-50">
+                    <td class="px-6 py-4">${customer ? customer.full_name : c.customer_id}</td>
+                    <td class="px-6 py-4">${c.collateral_type}</td>
+                    <td class="px-6 py-4">${new Intl.NumberFormat().format(c.estimated_value)}</td>
+                    <td class="px-6 py-4">${c.description || ''}</td>
+                    <td class="px-6 py-4 space-x-1">
+                        <button onclick="openAuditModal('${c.id}')" class="text-xs bg-slate-700 text-white px-2 py-1 rounded">📋 Nhật ký</button>
+                        <button onclick="openValuationPanel('${c.id}','${c.collateral_type.replace(/'/g,"&#39;")}')" class="text-xs bg-indigo-500 text-white px-2 py-1 rounded">Định giá</button>
+                        <button onclick="openOwnersPanel('${c.id}','${c.collateral_type.replace(/'/g,"&#39;")}')" class="text-xs bg-green-600 text-white px-2 py-1 rounded">Chủ sở hữu</button>
+                        <button onclick="openLegalPanel('${c.id}','${c.collateral_type.replace(/'/g,"&#39;")}')" class="text-xs bg-orange-500 text-white px-2 py-1 rounded">Pháp lý</button>
+                        <button onclick="editCollateral('${c.id}')" class="text-xs bg-yellow-500 text-white px-2 py-1 rounded">Sửa</button>
+                        <button onclick="deleteCollateral('${c.id}')" class="text-xs bg-red-500 text-white px-2 py-1 rounded">Xóa</button>
+                    </td>
+                </tr>
+            `; }).join('');
+        }
+
+        function applyCollateralFilter() {
+            renderCollaterals();
+        }
+
+        function clearCollateralFilter() {
+            const custSel = document.getElementById('filter-cust-id');
+            const typeIn  = document.getElementById('filter-coll-type');
+            if (custSel) custSel.value = '';
+            if (typeIn)  typeIn.value  = '';
+            renderCollaterals();
+        }
+
+        function resetCollateralForm() {
+            state.editingCollateralId = null;
+            document.getElementById('collateral-id').value = '';
+            document.getElementById('collateral-cust-id').value = '';
+            document.getElementById('collateral-application-id').value = '';
+            document.getElementById('collateral-type').value = '';
+            document.getElementById('collateral-value').value = '';
+            document.getElementById('collateral-notes').value = '';
+            document.getElementById('collateral-save-btn').innerText = 'Thêm tài sản';
+        }
+
+        function editCollateral(id) {
+            const coll = state.collaterals.find(c => c.id === id);
+            if (!coll) return;
+            state.editingCollateralId = id;
+            document.getElementById('collateral-id').value = coll.id;
+            document.getElementById('collateral-cust-id').value = coll.customer_id;
+            document.getElementById('collateral-application-id').value = coll.application_id || '';
+            document.getElementById('collateral-type').value = coll.collateral_type;
+            document.getElementById('collateral-value').value = coll.estimated_value;
+            document.getElementById('collateral-notes').value = coll.description || '';
+            document.getElementById('collateral-save-btn').innerText = 'Cập nhật tài sản';
+        }
+
+        async function saveCollateral() {
+            const id = document.getElementById('collateral-id').value;
+            const body = {
+                application_id: document.getElementById('collateral-application-id').value,
+                customer_id: document.getElementById('collateral-cust-id').value,
+                collateral_type: document.getElementById('collateral-type').value,
+                collateral_name: document.getElementById('collateral-type').value,
+                description: document.getElementById('collateral-notes').value,
+                estimated_value: parseFloat(document.getElementById('collateral-value').value) || 0
+            };
+            if (!body.customer_id || !body.collateral_type) {
+                alert('Vui lòng chọn khách hàng và loại tài sản.');
+                return;
+            }
+            if (!body.application_id) delete body.application_id;
+            if (id) {
+                await callApi(PORTS.COLLATERAL, `/collaterals/${id}`, 'PUT', body);
+                alert('Cập nhật tài sản đảm bảo thành công.');
+            } else {
+                await callApi(PORTS.COLLATERAL, '/collaterals', 'POST', body);
+                alert('Thêm tài sản đảm bảo thành công.');
+            }
+            resetCollateralForm();
+            loadCollaterals();
+        }
+
+        async function deleteCollateral(id) {
+            if (!confirm('Bạn có chắc muốn xóa tài sản đảm bảo này?')) return;
+            await callApi(PORTS.COLLATERAL, `/collaterals/${id}`, 'DELETE');
+            loadCollaterals();
+        }
+
+        // ========== VALUATION CRUD ==========
+
+        function openValuationPanel(collateralId, collateralType) {
+            document.getElementById('val-collateral-id').value = collateralId;
+            document.getElementById('val-panel-title').innerText = collateralType;
+            document.getElementById('valuation-panel').classList.remove('hidden');
+            resetValuationForm();
+            loadValuations(collateralId);
+            document.getElementById('valuation-panel').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function closeValuationPanel() {
+            document.getElementById('valuation-panel').classList.add('hidden');
+            document.getElementById('val-collateral-id').value = '';
+        }
+
+        function resetValuationForm() {
+            document.getElementById('val-id').value = '';
+            document.getElementById('val-market-value').value = '';
+            document.getElementById('val-forced-sale-value').value = '';
+            document.getElementById('val-provider').value = '';
+            document.getElementById('val-date').value = new Date().toISOString().split('T')[0];
+            document.getElementById('val-expiry-date').value = '';
+            document.getElementById('val-report-url').value = '';
+            document.getElementById('val-save-btn').innerText = '+ Thêm định giá';
+        }
+
+        async function loadValuations(collateralId) {
+            const id = collateralId || document.getElementById('val-collateral-id').value;
+            if (!id) return;
+            const data = await callApi(PORTS.COLLATERAL, `/collaterals/${id}/valuations`);
+            state._valuations = data;
+            renderValuations(data);
+        }
+
+        function renderValuations(valuations) {
+            const tbody = document.getElementById('valuation-list');
+            if (!valuations || valuations.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-6 text-center text-gray-400 italic">Chưa có định giá nào. Nhập thông tin bên trên để thêm mới.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = valuations.map(v => `
+                <tr class="hover:bg-gray-50">
+                    <td class="px-4 py-3 text-sm">${v.valuation_provider || '<span class="text-gray-400">—</span>'}</td>
+                    <td class="px-4 py-3 text-sm font-medium">${new Intl.NumberFormat('vi-VN').format(v.market_value)} ₫</td>
+                    <td class="px-4 py-3 text-sm">${new Intl.NumberFormat('vi-VN').format(v.forced_sale_value)} ₫</td>
+                    <td class="px-4 py-3 text-sm">${v.valuation_date ? String(v.valuation_date).substring(0,10) : '—'}</td>
+                    <td class="px-4 py-3 text-sm">${v.valuation_expiry_date ? String(v.valuation_expiry_date).substring(0,10) : '—'}</td>
+                    <td class="px-4 py-3 space-x-1">
+                        <button onclick="editValuation('${v.id}')" class="text-xs bg-yellow-500 text-white px-2 py-1 rounded hover:bg-yellow-600">Sửa</button>
+                        <button onclick="deleteValuation('${v.id}')" class="text-xs bg-red-500 text-white px-2 py-1 rounded hover:bg-red-600">Xóa</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function editValuation(id) {
+            const v = (state._valuations || []).find(x => x.id === id);
+            if (!v) return;
+            document.getElementById('val-id').value = v.id;
+            document.getElementById('val-market-value').value = v.market_value;
+            document.getElementById('val-forced-sale-value').value = v.forced_sale_value;
+            document.getElementById('val-provider').value = v.valuation_provider || '';
+            document.getElementById('val-date').value = v.valuation_date ? String(v.valuation_date).substring(0,10) : '';
+            document.getElementById('val-expiry-date').value = v.valuation_expiry_date ? String(v.valuation_expiry_date).substring(0,10) : '';
+            document.getElementById('val-report-url').value = v.report_file_url || '';
+            document.getElementById('val-save-btn').innerText = '💾 Cập nhật định giá';
+            document.getElementById('val-market-value').focus();
+        }
+
+        async function saveValuation() {
+            const id = document.getElementById('val-id').value;
+            const collateralId = document.getElementById('val-collateral-id').value;
+            const marketValue = parseFloat(document.getElementById('val-market-value').value);
+            const forcedSaleValue = parseFloat(document.getElementById('val-forced-sale-value').value);
+
+            if (!collateralId) { alert('Vui lòng chọn tài sản đảm bảo trước.'); return; }
+            if (!marketValue || marketValue <= 0) { alert('Vui lòng nhập Giá thị trường hợp lệ (> 0).'); return; }
+            if (!forcedSaleValue || forcedSaleValue <= 0) { alert('Vui lòng nhập Giá bán ép hợp lệ (> 0).'); return; }
+            if (forcedSaleValue > marketValue) { alert('Giá bán ép phải ≤ Giá thị trường.'); return; }
+
+            const body = {
+                market_value: marketValue,
+                forced_sale_value: forcedSaleValue,
+                valuation_provider: document.getElementById('val-provider').value || 'Tự định giá',
+                valuation_date: document.getElementById('val-date').value || new Date().toISOString().split('T')[0],
+            };
+            const expiryDate = document.getElementById('val-expiry-date').value;
+            const reportUrl = document.getElementById('val-report-url').value;
+            if (expiryDate) body.valuation_expiry_date = expiryDate;
+            if (reportUrl) body.report_file_url = reportUrl;
+
+            if (id) {
+                await callApi(PORTS.COLLATERAL, `/collateral-valuations/${id}`, 'PUT', body);
+                alert('Cập nhật định giá thành công!');
+            } else {
+                await callApi(PORTS.COLLATERAL, `/collaterals/${collateralId}/valuations`, 'POST', body);
+                alert('Thêm định giá thành công!');
+            }
+            resetValuationForm();
+            loadValuations(collateralId);
+        }
+
+        async function deleteValuation(id) {
+            if (!confirm('Bạn có chắc muốn xóa định giá này?')) return;
+            const collateralId = document.getElementById('val-collateral-id').value;
+            await callApi(PORTS.COLLATERAL, `/collateral-valuations/${id}`, 'DELETE');
+            loadValuations(collateralId);
+        }
+
+        // ========== OWNERS CRUD ==========
+
+        function openOwnersPanel(collateralId, collateralType) {
+            document.getElementById('owner-collateral-id').value = collateralId;
+            document.getElementById('owners-panel-title').innerText = collateralType;
+            const sel = document.getElementById('owner-customer-id');
+            sel.innerHTML = '<option value="">— Không liên kết —</option>' +
+                state.customers.map(c => `<option value="${c.id}">${c.full_name} - ${c.national_id}</option>`).join('');
+            document.getElementById('owners-panel').classList.remove('hidden');
+            document.getElementById('valuation-panel').classList.add('hidden');
+            resetOwnerForm();
+            loadOwners(collateralId);
+            document.getElementById('owners-panel').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function closeOwnersPanel() {
+            document.getElementById('owners-panel').classList.add('hidden');
+            document.getElementById('owner-collateral-id').value = '';
+        }
+
+        function resetOwnerForm() {
+            document.getElementById('owner-id').value = '';
+            document.getElementById('owner-name').value = '';
+            document.getElementById('owner-national-id').value = '';
+            document.getElementById('owner-ratio').value = '';
+            document.getElementById('owner-relationship').value = 'SELF';
+            document.getElementById('owner-customer-id').value = '';
+            document.getElementById('owner-save-btn').innerText = '+ Thêm chủ sở hữu';
+        }
+
+        async function loadOwners(collateralId) {
+            const id = collateralId || document.getElementById('owner-collateral-id').value;
+            if (!id) return;
+            const data = await callApi(PORTS.COLLATERAL, `/collaterals/${id}/owners`);
+            state._owners = data;
+            renderOwners(data);
+        }
+
+        function renderOwners(owners) {
+            const tbody = document.getElementById('owners-list');
+            if (!owners || owners.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-6 text-center text-gray-400 italic">Chưa có chủ sở hữu nào. Nhập thông tin bên trên để thêm mới.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = owners.map(o => {
+                const cust = state.customers.find(c => c.id === o.owner_customer_id);
+                return `
+                <tr class="hover:bg-gray-50">
+                    <td class="px-4 py-3 text-sm font-medium">${o.owner_name || '<span class="text-gray-400">—</span>'}</td>
+                    <td class="px-4 py-3 text-sm">${o.owner_national_id || '<span class="text-gray-400">—</span>'}</td>
+                    <td class="px-4 py-3 text-sm">
+                        <span class="px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs font-medium">${o.ownership_ratio}%</span>
+                    </td>
+                    <td class="px-4 py-3 text-sm">${o.relationship || '—'}</td>
+                    <td class="px-4 py-3 text-sm">${cust ? cust.full_name : (o.owner_customer_id ? o.owner_customer_id.substring(0,8)+'...' : '<span class="text-gray-400">—</span>')}</td>
+                    <td class="px-4 py-3 space-x-1">
+                        <button onclick="editOwner('${o.id}')" class="text-xs bg-yellow-500 text-white px-2 py-1 rounded hover:bg-yellow-600">Sửa</button>
+                        <button onclick="deleteOwner('${o.id}')" class="text-xs bg-red-500 text-white px-2 py-1 rounded hover:bg-red-600">Xóa</button>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        function editOwner(id) {
+            const o = (state._owners || []).find(x => x.id === id);
+            if (!o) return;
+            document.getElementById('owner-id').value = o.id;
+            document.getElementById('owner-name').value = o.owner_name || '';
+            document.getElementById('owner-national-id').value = o.owner_national_id || '';
+            document.getElementById('owner-ratio').value = o.ownership_ratio || '';
+            document.getElementById('owner-relationship').value = o.relationship || 'SELF';
+            document.getElementById('owner-customer-id').value = o.owner_customer_id || '';
+            document.getElementById('owner-save-btn').innerText = '💾 Cập nhật chủ sở hữu';
+            document.getElementById('owner-name').focus();
+        }
+
+        async function saveOwner() {
+            const id = document.getElementById('owner-id').value;
+            const collateralId = document.getElementById('owner-collateral-id').value;
+            const ownerName = document.getElementById('owner-name').value.trim();
+            const ratio = parseFloat(document.getElementById('owner-ratio').value);
+
+            if (!collateralId) { alert('Vui lòng chọn tài sản đảm bảo trước.'); return; }
+            if (!ownerName) { alert('Vui lòng nhập tên chủ sở hữu.'); return; }
+            if (!ratio || ratio <= 0 || ratio > 100) { alert('Tỷ lệ sở hữu phải từ 0.01 đến 100.'); return; }
+
+            const body = {
+                owner_name: ownerName,
+                ownership_ratio: ratio,
+                relationship: document.getElementById('owner-relationship').value,
+            };
+            const nationalId = document.getElementById('owner-national-id').value.trim();
+            const customerId = document.getElementById('owner-customer-id').value;
+            if (nationalId) body.owner_national_id = nationalId;
+            if (customerId) body.owner_customer_id = customerId;
+
+            if (id) {
+                await callApi(PORTS.COLLATERAL, `/collateral-owners/${id}`, 'PUT', body);
+                alert('Cập nhật chủ sở hữu thành công!');
+            } else {
+                await callApi(PORTS.COLLATERAL, `/collaterals/${collateralId}/owners`, 'POST', body);
+                alert('Thêm chủ sở hữu thành công!');
+            }
+            resetOwnerForm();
+            loadOwners(collateralId);
+        }
+
+        async function deleteOwner(id) {
+            if (!confirm('Bạn có chắc muốn xóa chủ sở hữu này?')) return;
+            const collateralId = document.getElementById('owner-collateral-id').value;
+            await callApi(PORTS.COLLATERAL, `/collateral-owners/${id}`, 'DELETE');
+            loadOwners(collateralId);
+        }
+
+        // ========== LEGAL CHECKS CRUD ==========
+
+        function openLegalPanel(collateralId, collateralType) {
+            document.getElementById('legal-collateral-id').value = collateralId;
+            document.getElementById('legal-panel-title').innerText = collateralType;
+            document.getElementById('legal-panel').classList.remove('hidden');
+            document.getElementById('valuation-panel').classList.add('hidden');
+            document.getElementById('owners-panel').classList.add('hidden');
+            document.getElementById('legal-checked-by').value = state.user ? state.user.username : '';
+            resetLegalForm();
+            loadLegalChecks(collateralId);
+            document.getElementById('legal-panel').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function closeLegalPanel() {
+            document.getElementById('legal-panel').classList.add('hidden');
+            document.getElementById('legal-collateral-id').value = '';
+        }
+
+        function resetLegalForm() {
+            document.getElementById('legal-id').value = '';
+            document.getElementById('legal-status').value = 'CLEAR';
+            document.getElementById('legal-reg-no').value = '';
+            document.getElementById('legal-check-result').value = '';
+            document.getElementById('legal-checked-by').value = state.user ? state.user.username : '';
+            document.getElementById('legal-save-btn').innerText = '+ Thêm kiểm tra pháp lý';
+        }
+
+        async function loadLegalChecks(collateralId) {
+            const id = collateralId || document.getElementById('legal-collateral-id').value;
+            if (!id) return;
+            const data = await callApi(PORTS.COLLATERAL, `/collaterals/${id}/legal-checks`);
+            state._legalChecks = data;
+            renderLegalChecks(data);
+        }
+
+        function renderLegalChecks(checks) {
+            const tbody = document.getElementById('legal-list');
+            if (!checks || checks.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-6 text-center text-gray-400 italic">Chưa có kiểm tra pháp lý nào. Nhập thông tin bên trên để thêm mới.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = checks.map(c => {
+                const isClear = c.legal_status === 'CLEAR';
+                const statusBadge = isClear
+                    ? '<span class="px-2 py-0.5 bg-green-100 text-green-800 rounded-full text-xs font-medium">✅ CLEAR</span>'
+                    : '<span class="px-2 py-0.5 bg-red-100 text-red-800 rounded-full text-xs font-medium">❌ FAILED</span>';
+                const checkedAt = c.checked_at ? String(c.checked_at).substring(0, 16).replace('T', ' ') : '—';
+                return `
+                <tr class="hover:bg-gray-50 ${isClear ? '' : 'bg-red-50'}">
+                    <td class="px-4 py-3">${statusBadge}</td>
+                    <td class="px-4 py-3 text-sm font-mono">${c.registration_no || '—'}</td>
+                    <td class="px-4 py-3 text-sm max-w-xs truncate" title="${c.check_result || ''}">${c.check_result || '<span class="text-gray-400">—</span>'}</td>
+                    <td class="px-4 py-3 text-sm">${c.checked_by || '—'}</td>
+                    <td class="px-4 py-3 text-xs text-gray-500">${checkedAt}</td>
+                    <td class="px-4 py-3 space-x-1">
+                        <button onclick="editLegalCheck('${c.id}')" class="text-xs bg-yellow-500 text-white px-2 py-1 rounded hover:bg-yellow-600">Sửa</button>
+                        <button onclick="deleteLegalCheck('${c.id}')" class="text-xs bg-red-500 text-white px-2 py-1 rounded hover:bg-red-600">Xóa</button>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        function editLegalCheck(id) {
+            const c = (state._legalChecks || []).find(x => x.id === id);
+            if (!c) return;
+            document.getElementById('legal-id').value = c.id;
+            document.getElementById('legal-status').value = c.legal_status || 'CLEAR';
+            document.getElementById('legal-reg-no').value = c.registration_no || '';
+            document.getElementById('legal-check-result').value = c.check_result || '';
+            document.getElementById('legal-checked-by').value = c.checked_by || '';
+            document.getElementById('legal-save-btn').innerText = '💾 Cập nhật kiểm tra pháp lý';
+            document.getElementById('legal-status').focus();
+        }
+
+        async function saveLegalCheck() {
+            const id = document.getElementById('legal-id').value;
+            const collateralId = document.getElementById('legal-collateral-id').value;
+            const legalStatus = document.getElementById('legal-status').value;
+            const checkedBy = document.getElementById('legal-checked-by').value.trim();
+
+            if (!collateralId) { alert('Vui lòng chọn tài sản đảm bảo trước.'); return; }
+            if (!checkedBy) { alert('Vui lòng nhập tên người kiểm tra.'); return; }
+
+            const body = {
+                legal_status: legalStatus,
+                registration_no: document.getElementById('legal-reg-no').value.trim() || 'REG-DEMO',
+                check_result: document.getElementById('legal-check-result').value.trim(),
+                checked_by: checkedBy,
+            };
+
+            if (id) {
+                await callApi(PORTS.COLLATERAL, `/collateral-legal-checks/${id}`, 'PUT', body);
+                alert('Cập nhật kiểm tra pháp lý thành công!');
+            } else {
+                await callApi(PORTS.COLLATERAL, `/collaterals/${collateralId}/legal-check`, 'POST', body);
+                alert('Thêm kiểm tra pháp lý thành công!');
+            }
+            resetLegalForm();
+            loadLegalChecks(collateralId);
+        }
+
+        async function deleteLegalCheck(id) {
+            if (!confirm('Bạn có chắc muốn xóa kiểm tra pháp lý này?')) return;
+            const collateralId = document.getElementById('legal-collateral-id').value;
+            await callApi(PORTS.COLLATERAL, `/collateral-legal-checks/${id}`, 'DELETE');
+            loadLegalChecks(collateralId);
+        }
+
+        async function loadProducts() {
+            const data = await callApi(PORTS.PRODUCT, '/loan-products');
+            state.products = data;
+            const select = document.getElementById('los-product-id');
+            select.innerHTML = '<option value="">Chọn sản phẩm...</option>' + 
+                data.map(p => `<option value="${p.id}">${p.product_name}</option>`).join('');
+        }
+
+        function resetAppForm() {
+            document.getElementById('los-app-id').value = '';
+            document.getElementById('los-cust-id').value = '';
+            document.getElementById('los-product-id').value = '';
+            document.getElementById('los-amount').value = '';
+            document.getElementById('los-tenor').value = '';
+            document.getElementById('los-purpose').value = 'Vay tiêu dùng';
+            document.getElementById('los-channel').value = 'WEB_APP';
+            document.getElementById('los-save-btn').innerText = '+ Tạo Hồ Sơ';
+            document.getElementById('los-form-title').innerText = 'Tạo Hồ Sơ Vay Mới';
+            document.getElementById('los-cancel-btn').classList.add('hidden');
+        }
+
+        async function saveApplication() {
+            const appId  = document.getElementById('los-app-id').value;
+            const custId = document.getElementById('los-cust-id').value;
+            const prodId = document.getElementById('los-product-id').value;
+            const amount = parseFloat(document.getElementById('los-amount').value);
+            const tenor  = parseInt(document.getElementById('los-tenor').value);
+
+            if (!custId)          { alert('Vui lòng chọn khách hàng.'); return; }
+            if (!prodId)          { alert('Vui lòng chọn sản phẩm vay.'); return; }
+            if (!amount || amount <= 0) { alert('Vui lòng nhập số tiền vay hợp lệ (> 0).'); return; }
+            if (!tenor  || tenor  <= 0) { alert('Vui lòng nhập kỳ hạn hợp lệ (tháng, > 0).'); return; }
+
+            const body = {
+                customer_id: custId,
+                product_id: prodId,
+                requested_amount: amount,
+                requested_tenor_months: tenor,
+                loan_purpose: document.getElementById('los-purpose').value,
+                channel: document.getElementById('los-channel').value,
+            };
+
+            if (appId) {
+                await callApi(PORTS.LOS, `/loan-applications/${appId}`, 'PUT', body);
+                alert('Cập nhật hồ sơ thành công!');
+            } else {
+                await callApi(PORTS.LOS, '/loan-applications', 'POST', body);
+                alert('Tạo hồ sơ vay thành công!');
+            }
+            resetAppForm();
+            loadApplications();
+        }
+
+        function editApplication(id) {
+            const a = state.applications.find(x => x.id === id);
+            if (!a) return;
+            document.getElementById('los-app-id').value       = a.id;
+            document.getElementById('los-cust-id').value      = a.customer_id || '';
+            document.getElementById('los-product-id').value   = a.product_id || '';
+            document.getElementById('los-amount').value        = a.requested_amount || '';
+            document.getElementById('los-tenor').value         = a.requested_tenor_months || '';
+            document.getElementById('los-purpose').value       = a.loan_purpose || 'Vay tiêu dùng';
+            document.getElementById('los-channel').value       = a.channel || 'WEB_APP';
+            document.getElementById('los-save-btn').innerText  = '💾 Cập nhật hồ sơ';
+            document.getElementById('los-form-title').innerText = `Chỉnh sửa hồ sơ: ${a.application_no}`;
+            document.getElementById('los-cancel-btn').classList.remove('hidden');
+            document.getElementById('los-cust-id').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        async function deleteApplication(id) {
+            const a = state.applications.find(x => x.id === id);
+            if (!confirm(`Xóa hồ sơ ${a ? a.application_no : id}? Hành động này không thể hoàn tác.`)) return;
+            await callApi(PORTS.LOS, `/loan-applications/${id}`, 'DELETE');
+            loadApplications();
+        }
+
+        async function loadApplications() {
+            let res;
+            try {
+                res = await callApi(PORTS.LOS, '/loan-applications');
+            } catch(e) {
+                document.getElementById('app-list').innerHTML =
+                    `<tr><td colspan="6" class="px-6 py-6 text-center text-red-500">⚠️ Không tải được hồ sơ vay: ${e.message}</td></tr>`;
+                throw e;
+            }
+            state.applications = res;
+            const select = document.getElementById('collateral-application-id');
+            if (select) {
+                select.innerHTML = '<option value="">Chọn hồ sơ vay...</option>' +
+                    res.map(a => `<option value="${a.id}">${a.application_no || a.id}</option>`).join('');
+            }
+            const tbody = document.getElementById('app-list');
+            if (res.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="px-6 py-8 text-center text-gray-400 italic">Chưa có hồ sơ vay nào.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = res.map(a => {
+                const cust = state.customers.find(c => c.id === a.customer_id);
+                const isDraft = a.status === 'DRAFT';
+                return `
+                <tr class="hover:bg-gray-50">
+                    <td class="px-4 py-3 font-mono text-sm">${a.application_no || '—'}</td>
+                    <td class="px-4 py-3 text-sm">${cust ? cust.full_name : (a.customer_id ? a.customer_id.substring(0,8)+'...' : '—')}</td>
+                    <td class="px-4 py-3 text-sm font-medium text-blue-700">${new Intl.NumberFormat('vi-VN').format(a.requested_amount)} ₫</td>
+                    <td class="px-4 py-3 text-sm">${a.requested_tenor_months ? a.requested_tenor_months + ' tháng' : '—'}</td>
+                    <td class="px-4 py-3">
+                        <span class="px-2 py-1 rounded-full text-xs font-medium ${getStatusClass(a.status)}">${a.status}</span>
+                    </td>
+                    <td class="px-4 py-3 space-x-1">
+                        <button onclick="openLosPanel('notes','${a.id}','${(a.application_no||'').replace(/'/g,'')}')" class="text-xs bg-slate-600 text-white px-2 py-1 rounded hover:bg-slate-700">📝 Ghi chú</button>
+                        <button onclick="openLosPanel('conditions','${a.id}','${(a.application_no||'').replace(/'/g,'')}')" class="text-xs bg-teal-600 text-white px-2 py-1 rounded hover:bg-teal-700">📋 Điều kiện</button>
+                        <button onclick="openLosPanel('snapshot','${a.id}','${(a.application_no||'').replace(/'/g,'')}')" class="text-xs bg-violet-600 text-white px-2 py-1 rounded hover:bg-violet-700">👤 Snapshot</button>
+                        ${isDraft ? `<button onclick="submitApp('${a.id}')" class="text-xs bg-blue-500 text-white px-2 py-1 rounded hover:bg-blue-600">Gửi hồ sơ</button>` : ''}
+                        ${a.status === 'SUBMITTED' && hasRole(['APPROVER','CREDIT_MANAGER','MANAGER','APPROVAL']) ? `<button onclick="approveApp('${a.id}')" class="text-xs bg-orange-500 text-white px-2 py-1 rounded hover:bg-orange-600">Phê Duyệt</button>` : ''}
+                        ${isDraft ? `<button onclick="editApplication('${a.id}')" class="text-xs bg-yellow-500 text-white px-2 py-1 rounded hover:bg-yellow-600">Sửa</button>` : ''}
+                        ${isDraft ? `<button onclick="deleteApplication('${a.id}')" class="text-xs bg-red-500 text-white px-2 py-1 rounded hover:bg-red-600">Xóa</button>` : ''}
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        function getStatusClass(status) {
+            if (status === 'DRAFT')     return 'bg-gray-100 text-gray-700';
+            if (status === 'SUBMITTED') return 'bg-blue-100 text-blue-700';
+            if (status === 'APPROVED')  return 'bg-green-100 text-green-700';
+            return 'bg-red-100 text-red-700';
+        }
+
+        async function submitApp(id) {
+            await callApi(PORTS.LOS, `/loan-applications/${id}/submit`, 'POST');
+            loadApplications();
+        }
+
+        async function approveApp(appId) {
+            // 1. Create Approval Request
+            const req = await callApi(PORTS.APPROVAL, '/approval-requests', 'POST', {
+                application_id: appId,
+                requested_amount: 10000000,
+                total_steps: 1
+            });
+            
+            // 2. Action Approve
+            await callApi(PORTS.APPROVAL, `/approval-requests/${req.id}/actions`, 'POST', {
+                action: 'APPROVE',
+                comment: 'Phê duyệt nhanh từ UI',
+                acted_by: state.user.username
+            });
+            
+            alert('Hồ sơ đã được phê duyệt thành công!');
+            loadApplications();
+        }
+
+        async function loadLoans() {
+            // Sync dropdowns
+            const appOpts = '<option value="">Chọn hồ sơ vay...</option>' +
+                state.applications.map(a => `<option value="${a.id}">${a.application_no||a.id}</option>`).join('');
+            const custOpts = '<option value="">Chọn khách hàng...</option>' +
+                state.customers.map(c => `<option value="${c.id}">${c.full_name} - ${c.national_id}</option>`).join('');
+            const prodOpts = '<option value="">Chọn sản phẩm...</option>' +
+                state.products.map(p => `<option value="${p.id}">${p.product_name}</option>`).join('');
+            document.getElementById('loan-app-id').innerHTML = appOpts;
+            document.getElementById('loan-cust-id').innerHTML = custOpts;
+            document.getElementById('loan-prod-id').innerHTML = prodOpts;
+            if (!document.getElementById('loan-start-date').value)
+                document.getElementById('loan-start-date').value = new Date().toISOString().split('T')[0];
+
+            let res;
+            try {
+                res = await callApi(PORTS.LMS, '/loan-accounts');
+            } catch(e) {
+                document.getElementById('loan-list').innerHTML =
+                    `<tr><td colspan="8" class="px-6 py-6 text-center text-red-500">⚠️ Không tải được tài khoản vay: ${e.message}</td></tr>`;
+                return;
+            }
+            state._loans = res;
+            const tbody = document.getElementById('loan-list');
+            if (!res.length) {
+                tbody.innerHTML = '<tr><td colspan="8" class="px-6 py-8 text-center text-gray-400 italic">Chưa có tài khoản vay nào. Dùng form trên để tạo mới.</td></tr>';
+                return;
+            }
+            const statusBadge = s => {
+                const map = { ACTIVE:'bg-green-100 text-green-800', CLOSED:'bg-gray-100 text-gray-700', DEFAULTED:'bg-red-100 text-red-800', WRITTEN_OFF:'bg-red-200 text-red-900' };
+                return `<span class="px-2 py-0.5 rounded-full text-xs font-medium ${map[s]||'bg-gray-100 text-gray-700'}">${s}</span>`;
+            };
+            tbody.innerHTML = res.map(l => {
+                const cust = state.customers.find(c => c.id === l.customer_id);
+                return `<tr class="hover:bg-gray-50">
+                    <td class="px-4 py-3 font-mono text-sm font-medium">${l.loan_account_no}</td>
+                    <td class="px-4 py-3 text-sm">${cust ? cust.full_name : (l.customer_id||'—').substring(0,8)+'...'}</td>
+                    <td class="px-4 py-3 text-sm font-medium text-emerald-700">${new Intl.NumberFormat('vi-VN').format(l.outstanding_principal||0)} ₫</td>
+                    <td class="px-4 py-3 text-sm">${l.interest_rate != null ? l.interest_rate + '%' : '—'}</td>
+                    <td class="px-4 py-3 text-sm">${l.tenor_months ? l.tenor_months + ' tháng' : '—'}</td>
+                    <td class="px-4 py-3 text-sm">${l.start_date ? String(l.start_date).substring(0,10) : '—'}</td>
+                    <td class="px-4 py-3">${statusBadge(l.status)}</td>
+                    <td class="px-4 py-3 space-x-1">
+                        <button onclick="viewSchedule('${l.id}','${l.loan_account_no}')" class="text-xs bg-emerald-600 text-white px-2 py-1 rounded hover:bg-emerald-700">📅 Lịch</button>
+                        <button onclick="editLoan('${l.id}')" class="text-xs bg-yellow-500 text-white px-2 py-1 rounded hover:bg-yellow-600">Sửa</button>
+                        <button onclick="deleteLoan('${l.id}')" class="text-xs bg-red-500 text-white px-2 py-1 rounded hover:bg-red-600">Xóa</button>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        function resetLoanForm() {
+            document.getElementById('loan-id').value = '';
+            document.getElementById('loan-app-id').value = '';
+            document.getElementById('loan-cust-id').value = '';
+            document.getElementById('loan-prod-id').value = '';
+            document.getElementById('loan-principal').value = '';
+            document.getElementById('loan-tenor').value = '';
+            document.getElementById('loan-rate').value = '';
+            document.getElementById('loan-start-date').value = new Date().toISOString().split('T')[0];
+            document.getElementById('loan-status').value = 'ACTIVE';
+            document.getElementById('lms-save-btn').innerText = '+ Tạo tài khoản vay';
+            document.getElementById('lms-form-title').innerText = 'Tạo Tài Khoản Vay Mới';
+            document.getElementById('lms-cancel-btn').classList.add('hidden');
+        }
+
+        function editLoan(id) {
+            const l = (state._loans||[]).find(x => x.id === id); if (!l) return;
+            document.getElementById('loan-id').value = l.id;
+            document.getElementById('loan-app-id').value = l.application_id||'';
+            document.getElementById('loan-cust-id').value = l.customer_id||'';
+            document.getElementById('loan-prod-id').value = l.product_id||'';
+            document.getElementById('loan-principal').value = l.principal_amount||l.outstanding_principal||'';
+            document.getElementById('loan-tenor').value = l.tenor_months||'';
+            document.getElementById('loan-rate').value = l.interest_rate||'';
+            document.getElementById('loan-start-date').value = l.start_date ? String(l.start_date).substring(0,10) : '';
+            document.getElementById('loan-status').value = l.status||'ACTIVE';
+            document.getElementById('lms-save-btn').innerText = '💾 Cập nhật tài khoản';
+            document.getElementById('lms-form-title').innerText = `Chỉnh sửa: ${l.loan_account_no}`;
+            document.getElementById('lms-cancel-btn').classList.remove('hidden');
+            document.getElementById('loan-app-id').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        async function saveLoan() {
+            const id       = document.getElementById('loan-id').value;
+            const appId    = document.getElementById('loan-app-id').value;
+            const custId   = document.getElementById('loan-cust-id').value;
+            const prodId   = document.getElementById('loan-prod-id').value;
+            const principal = parseFloat(document.getElementById('loan-principal').value);
+            const tenor    = parseInt(document.getElementById('loan-tenor').value);
+            if (!appId)              { alert('Vui lòng chọn hồ sơ vay.'); return; }
+            if (!custId)             { alert('Vui lòng chọn khách hàng.'); return; }
+            if (!prodId)             { alert('Vui lòng chọn sản phẩm vay.'); return; }
+            if (!principal || principal <= 0) { alert('Vui lòng nhập số tiền vay hợp lệ.'); return; }
+            if (!tenor || tenor <= 0)         { alert('Vui lòng nhập kỳ hạn hợp lệ.'); return; }
+            const body = {
+                application_id: appId, customer_id: custId, product_id: prodId,
+                principal_amount: principal, tenor_months: tenor,
+                status: document.getElementById('loan-status').value,
+                start_date: document.getElementById('loan-start-date').value || new Date().toISOString().split('T')[0],
+            };
+            const rate = parseFloat(document.getElementById('loan-rate').value);
+            if (rate > 0) body.interest_rate = rate;
+            if (id) {
+                await callApi(PORTS.LMS, `/loan-accounts/${id}`, 'PUT', body);
+                alert('Cập nhật tài khoản vay thành công!');
+            } else {
+                await callApi(PORTS.LMS, '/loan-accounts', 'POST', body);
+                alert('Tạo tài khoản vay thành công!');
+            }
+            resetLoanForm(); loadLoans();
+        }
+
+        async function deleteLoan(id) {
+            const l = (state._loans||[]).find(x => x.id === id);
+            if (!confirm(`Xóa tài khoản ${l ? l.loan_account_no : id}?`)) return;
+            await callApi(PORTS.LMS, `/loan-accounts/${id}`, 'DELETE');
+            loadLoans();
+        }
+
+        async function viewSchedule(loanId, accountNo) {
+            document.getElementById('lms-schedule-title').innerText = accountNo;
+            document.getElementById('lms-schedule-panel').classList.remove('hidden');
+            document.getElementById('lms-schedule-list').innerHTML = '<tr><td colspan="7" class="p-4 text-center text-gray-400">Đang tải...</td></tr>';
+            document.getElementById('lms-schedule-panel').scrollIntoView({ behavior: 'smooth' });
+            const data = await callApi(PORTS.LMS, `/loan-accounts/${loanId}/schedules`);
+            // Summary
+            const acc = data.account || {};
+            document.getElementById('lms-schedule-summary').innerHTML = [
+                ['Số tiền gốc', new Intl.NumberFormat('vi-VN').format(acc.principal_amount||0) + ' ₫'],
+                ['Lãi suất', acc.interest_rate ? acc.interest_rate + '%/năm' : '—'],
+                ['Kỳ hạn', acc.tenor_months ? acc.tenor_months + ' tháng' : '—'],
+                ['Tổng kỳ', (data.items||[]).length + ' kỳ'],
+            ].map(([l,v]) => `<div><span class="text-gray-500 text-xs block">${l}</span><span class="font-semibold">${v}</span></div>`).join('');
+            // Items
+            const items = data.items || [];
+            const stBadge = s => s === 'PAID' ? '<span class="text-xs text-green-600 font-medium">✅ Đã trả</span>' : '<span class="text-xs text-red-500">⏳ Chưa trả</span>';
+            document.getElementById('lms-schedule-list').innerHTML = items.length
+                ? items.map(i => `<tr class="hover:bg-gray-50 ${i.status==='PAID'?'opacity-60':''}">
+                    <td class="px-4 py-2 text-sm font-medium">${i.period_no}</td>
+                    <td class="px-4 py-2 text-sm">${i.due_date ? String(i.due_date).substring(0,10) : '—'}</td>
+                    <td class="px-4 py-2 text-sm">${new Intl.NumberFormat('vi-VN').format(i.principal_due||0)} ₫</td>
+                    <td class="px-4 py-2 text-sm">${new Intl.NumberFormat('vi-VN').format(i.interest_due||0)} ₫</td>
+                    <td class="px-4 py-2 text-sm font-medium">${new Intl.NumberFormat('vi-VN').format(i.total_due||0)} ₫</td>
+                    <td class="px-4 py-2 text-sm text-red-600">${new Intl.NumberFormat('vi-VN').format(i.remaining_amount||0)} ₫</td>
+                    <td class="px-4 py-2">${stBadge(i.status)}</td>
+                </tr>`).join('')
+                : '<tr><td colspan="7" class="p-4 text-center text-gray-400">Không có lịch trả nợ.</td></tr>';
+        }
+
+        // ========== LOS SUB-PANELS (Notes, Conditions, Snapshot) ==========
+
+        function openLosPanel(type, appId, appNo) {
+            ['notes','conditions','snapshot'].forEach(t => document.getElementById(`los-${t}-panel`).classList.add('hidden'));
+            document.getElementById(`los-${type}-panel`).classList.remove('hidden');
+            document.getElementById(`los-${type}-title`).innerText = appNo;
+            if (type === 'notes') {
+                document.getElementById('note-app-id').value = appId;
+                document.getElementById('note-created-by').value = state.user ? state.user.username : '';
+                resetNoteForm(); loadNotes(appId);
+            }
+            if (type === 'conditions') {
+                document.getElementById('cond-app-id').value = appId;
+                resetConditionForm(); loadConditions(appId);
+            }
+            if (type === 'snapshot') {
+                document.getElementById('snap-app-id').value = appId;
+                const opts = '<option value="">Chọn khách hàng...</option>' +
+                    state.customers.map(c => `<option value="${c.id}">${c.full_name} - ${c.national_id}</option>`).join('');
+                document.getElementById('snap-cust-id').innerHTML = opts;
+                document.getElementById('snap-cust-id').addEventListener('change', function() {
+                    const c = state.customers.find(x => x.id === this.value);
+                    if (c) {
+                        document.getElementById('snap-full-name').value = c.full_name || '';
+                        document.getElementById('snap-national-id').value = c.national_id || '';
+                        document.getElementById('snap-phone').value = c.phone_number || '';
+                        document.getElementById('snap-email').value = (typeof c.email === 'object' ? c.email?.value : c.email) || '';
+                    }
+                });
+                resetSnapshotForm(); loadSnapshots(appId);
+            }
+            document.getElementById(`los-${type}-panel`).scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function closeLosPanel(type) {
+            document.getElementById(`los-${type}-panel`).classList.add('hidden');
+        }
+
+        // ── Notes ────────────────────────────────────────────────
+        function resetNoteForm() {
+            document.getElementById('note-id').value = '';
+            document.getElementById('note-type').value = 'GENERAL';
+            document.getElementById('note-content').value = '';
+            document.getElementById('note-save-btn').innerText = '+ Thêm';
+        }
+
+        async function loadNotes(appId) {
+            const id = appId || document.getElementById('note-app-id').value;
+            const data = await callApi(PORTS.LOS, `/loan-applications/${id}/notes`);
+            state._notes = data;
+            const tbody = document.getElementById('notes-list');
+            tbody.innerHTML = data.length ? data.map(n => `
+                <tr class="hover:bg-gray-50">
+                    <td class="px-4 py-2 text-xs"><span class="px-2 py-0.5 bg-slate-100 text-slate-700 rounded font-medium">${n.note_type||'—'}</span></td>
+                    <td class="px-4 py-2 text-sm">${n.note_content||'—'}</td>
+                    <td class="px-4 py-2 text-sm">${n.created_by||'—'}</td>
+                    <td class="px-4 py-2 text-xs text-gray-400">${n.created_at?String(n.created_at).substring(0,16).replace('T',' '):'—'}</td>
+                    <td class="px-4 py-2 space-x-1">
+                        <button onclick="editNote('${n.id}')" class="text-xs bg-yellow-500 text-white px-2 py-1 rounded">Sửa</button>
+                        <button onclick="deleteNote('${n.id}')" class="text-xs bg-red-500 text-white px-2 py-1 rounded">Xóa</button>
+                    </td>
+                </tr>`).join('') : '<tr><td colspan="5" class="px-4 py-5 text-center text-gray-400 italic">Chưa có ghi chú nào.</td></tr>';
+        }
+
+        function editNote(id) {
+            const n = (state._notes||[]).find(x=>x.id===id); if(!n) return;
+            document.getElementById('note-id').value = n.id;
+            document.getElementById('note-type').value = n.note_type||'GENERAL';
+            document.getElementById('note-content').value = n.note_content||'';
+            document.getElementById('note-created-by').value = n.created_by||'';
+            document.getElementById('note-save-btn').innerText = '💾 Cập nhật';
+        }
+
+        async function saveNote() {
+            const id = document.getElementById('note-id').value;
+            const appId = document.getElementById('note-app-id').value;
+            const content = document.getElementById('note-content').value.trim();
+            if (!content) { alert('Vui lòng nhập nội dung ghi chú.'); return; }
+            const body = { note_type: document.getElementById('note-type').value, note_content: content, created_by: document.getElementById('note-created-by').value||state.user?.username||'user' };
+            if (id) { await callApi(PORTS.LOS, `/loan-application-notes/${id}`, 'PUT', body); alert('Cập nhật ghi chú thành công!'); }
+            else { await callApi(PORTS.LOS, `/loan-applications/${appId}/notes`, 'POST', body); alert('Thêm ghi chú thành công!'); }
+            resetNoteForm(); loadNotes(appId);
+        }
+
+        async function deleteNote(id) {
+            if (!confirm('Xóa ghi chú này?')) return;
+            const appId = document.getElementById('note-app-id').value;
+            await callApi(PORTS.LOS, `/loan-application-notes/${id}`, 'DELETE');
+            loadNotes(appId);
+        }
+
+        // ── Conditions ───────────────────────────────────────────
+        function resetConditionForm() {
+            document.getElementById('cond-id').value = '';
+            document.getElementById('cond-code').value = '';
+            document.getElementById('cond-name').value = '';
+            document.getElementById('cond-type').value = 'COLLATERAL';
+            document.getElementById('cond-mandatory').checked = true;
+            document.getElementById('cond-satisfied').checked = false;
+            document.getElementById('cond-save-btn').innerText = '+ Thêm';
+        }
+
+        async function loadConditions(appId) {
+            const id = appId || document.getElementById('cond-app-id').value;
+            const data = await callApi(PORTS.LOS, `/loan-applications/${id}/conditions`);
+            state._conditions = data;
+            const tbody = document.getElementById('conditions-list');
+            tbody.innerHTML = data.length ? data.map(c => {
+                const satisfiedBadge = c.is_satisfied
+                    ? '<span class="px-2 py-0.5 bg-green-100 text-green-700 rounded-full text-xs">✅ Đạt</span>'
+                    : '<span class="px-2 py-0.5 bg-red-100 text-red-700 rounded-full text-xs">⏳ Chưa</span>';
+                return `<tr class="hover:bg-gray-50 ${c.is_satisfied?'':'bg-yellow-50'}">
+                    <td class="px-4 py-2 text-sm font-mono font-medium">${c.condition_code}</td>
+                    <td class="px-4 py-2 text-sm">${c.condition_name||'—'}</td>
+                    <td class="px-4 py-2 text-xs"><span class="px-2 py-0.5 bg-teal-100 text-teal-700 rounded">${c.condition_type||'—'}</span></td>
+                    <td class="px-4 py-2 text-xs">${c.is_mandatory?'<span class="text-red-600 font-medium">Có</span>':'Không'}</td>
+                    <td class="px-4 py-2">${satisfiedBadge}</td>
+                    <td class="px-4 py-2 space-x-1">
+                        <button onclick="editCondition('${c.id}')" class="text-xs bg-yellow-500 text-white px-2 py-1 rounded">Sửa</button>
+                        <button onclick="deleteCondition('${c.id}')" class="text-xs bg-red-500 text-white px-2 py-1 rounded">Xóa</button>
+                    </td>
+                </tr>`;
+            }).join('') : '<tr><td colspan="6" class="px-4 py-5 text-center text-gray-400 italic">Chưa có điều kiện nào.</td></tr>';
+        }
+
+        function editCondition(id) {
+            const c = (state._conditions||[]).find(x=>x.id===id); if(!c) return;
+            document.getElementById('cond-id').value = c.id;
+            document.getElementById('cond-code').value = c.condition_code||'';
+            document.getElementById('cond-name').value = c.condition_name||'';
+            document.getElementById('cond-type').value = c.condition_type||'OTHER';
+            document.getElementById('cond-mandatory').checked = !!c.is_mandatory;
+            document.getElementById('cond-satisfied').checked = !!c.is_satisfied;
+            document.getElementById('cond-save-btn').innerText = '💾 Cập nhật';
+        }
+
+        async function saveCondition() {
+            const id = document.getElementById('cond-id').value;
+            const appId = document.getElementById('cond-app-id').value;
+            const code = document.getElementById('cond-code').value.trim();
+            if (!code) { alert('Vui lòng nhập mã điều kiện.'); return; }
+            const body = {
+                condition_code: code,
+                condition_name: document.getElementById('cond-name').value || code,
+                condition_type: document.getElementById('cond-type').value,
+                is_mandatory: document.getElementById('cond-mandatory').checked,
+                is_satisfied: document.getElementById('cond-satisfied').checked,
+            };
+            if (id) { await callApi(PORTS.LOS, `/loan-application-conditions/${id}`, 'PUT', body); alert('Cập nhật điều kiện thành công!'); }
+            else { await callApi(PORTS.LOS, `/loan-applications/${appId}/conditions`, 'POST', body); alert('Thêm điều kiện thành công!'); }
+            resetConditionForm(); loadConditions(appId);
+        }
+
+        async function deleteCondition(id) {
+            if (!confirm('Xóa điều kiện này?')) return;
+            const appId = document.getElementById('cond-app-id').value;
+            await callApi(PORTS.LOS, `/loan-application-conditions/${id}`, 'DELETE');
+            loadConditions(appId);
+        }
+
+        // ── Snapshot ─────────────────────────────────────────────
+        function resetSnapshotForm() {
+            document.getElementById('snap-id').value = '';
+            document.getElementById('snap-cust-id').value = '';
+            ['snap-full-name','snap-national-id','snap-phone','snap-email'].forEach(id => document.getElementById(id).value = '');
+            document.getElementById('snap-income').value = '';
+            document.getElementById('snap-kyc').value = 'PENDING';
+            document.getElementById('snap-segment').value = 'INDIVIDUAL';
+            document.getElementById('snap-save-btn').innerText = '+ Thêm';
+        }
+
+        async function loadSnapshots(appId) {
+            const id = appId || document.getElementById('snap-app-id').value;
+            const data = await callApi(PORTS.LOS, `/loan-applications/${id}/snapshots`);
+            state._snapshots = data;
+            const tbody = document.getElementById('snapshot-list');
+            const kycBadge = s => s==='VERIFIED' ? '<span class="px-2 py-0.5 bg-green-100 text-green-700 rounded-full text-xs">✅ VERIFIED</span>' : s==='FAILED' ? '<span class="px-2 py-0.5 bg-red-100 text-red-700 rounded-full text-xs">❌ FAILED</span>' : '<span class="px-2 py-0.5 bg-yellow-100 text-yellow-700 rounded-full text-xs">⏳ PENDING</span>';
+            tbody.innerHTML = data.length ? data.map(s => `
+                <tr class="hover:bg-gray-50">
+                    <td class="px-4 py-2 text-sm font-medium">${s.full_name||'—'}</td>
+                    <td class="px-4 py-2 text-sm font-mono">${s.national_id||'—'}</td>
+                    <td class="px-4 py-2 text-sm">${s.monthly_income?new Intl.NumberFormat('vi-VN').format(s.monthly_income)+' ₫':'—'}</td>
+                    <td class="px-4 py-2">${kycBadge(s.kyc_status)}</td>
+                    <td class="px-4 py-2 text-xs"><span class="px-2 py-0.5 bg-violet-100 text-violet-700 rounded">${s.customer_segment||'—'}</span></td>
+                    <td class="px-4 py-2 text-xs text-gray-400">${s.captured_at?String(s.captured_at).substring(0,16).replace('T',' '):'—'}</td>
+                    <td class="px-4 py-2 space-x-1">
+                        <button onclick="editSnapshot('${s.id}')" class="text-xs bg-yellow-500 text-white px-2 py-1 rounded">Sửa</button>
+                        <button onclick="deleteSnapshot('${s.id}')" class="text-xs bg-red-500 text-white px-2 py-1 rounded">Xóa</button>
+                    </td>
+                </tr>`).join('') : '<tr><td colspan="7" class="px-4 py-5 text-center text-gray-400 italic">Chưa có snapshot nào.</td></tr>';
+        }
+
+        function editSnapshot(id) {
+            const s = (state._snapshots||[]).find(x=>x.id===id); if(!s) return;
+            document.getElementById('snap-id').value = s.id;
+            document.getElementById('snap-cust-id').value = s.customer_id||'';
+            document.getElementById('snap-full-name').value = s.full_name||'';
+            document.getElementById('snap-national-id').value = s.national_id||'';
+            document.getElementById('snap-phone').value = s.phone_number||'';
+            document.getElementById('snap-email').value = (typeof s.email==='object'?s.email?.value:s.email)||'';
+            document.getElementById('snap-income').value = s.monthly_income||'';
+            document.getElementById('snap-kyc').value = s.kyc_status||'PENDING';
+            document.getElementById('snap-segment').value = s.customer_segment||'INDIVIDUAL';
+            document.getElementById('snap-save-btn').innerText = '💾 Cập nhật';
+        }
+
+        async function saveSnapshot() {
+            const id = document.getElementById('snap-id').value;
+            const appId = document.getElementById('snap-app-id').value;
+            const custId = document.getElementById('snap-cust-id').value;
+            if (!custId) { alert('Vui lòng chọn khách hàng.'); return; }
+            const body = {
+                customer_id: custId,
+                full_name: document.getElementById('snap-full-name').value,
+                national_id: document.getElementById('snap-national-id').value,
+                phone_number: document.getElementById('snap-phone').value,
+                email: document.getElementById('snap-email').value,
+                kyc_status: document.getElementById('snap-kyc').value,
+                customer_segment: document.getElementById('snap-segment').value,
+            };
+            const income = parseFloat(document.getElementById('snap-income').value);
+            if (income > 0) body.monthly_income = income;
+            if (id) { await callApi(PORTS.LOS, `/loan-application-snapshots/${id}`, 'PUT', body); alert('Cập nhật snapshot thành công!'); }
+            else { await callApi(PORTS.LOS, `/loan-applications/${appId}/snapshots`, 'POST', body); alert('Thêm snapshot thành công!'); }
+            resetSnapshotForm(); loadSnapshots(appId);
+        }
+
+        async function deleteSnapshot(id) {
+            if (!confirm('Xóa snapshot này?')) return;
+            const appId = document.getElementById('snap-app-id').value;
+            await callApi(PORTS.LOS, `/loan-application-snapshots/${id}`, 'DELETE');
+            loadSnapshots(appId);
+        }
+
+        // ========== DOCUMENT MANAGEMENT ==========
+
+        function _docStatusBadge(s) {
+            const map = { VERIFIED:'bg-green-100 text-green-800', UPLOADED:'bg-blue-100 text-blue-700', PENDING:'bg-yellow-100 text-yellow-800', REJECTED:'bg-red-100 text-red-800' };
+            return `<span class="px-2 py-0.5 rounded-full text-xs font-medium ${map[s]||'bg-gray-100 text-gray-700'}">${s}</span>`;
+        }
+
+        async function loadDocs() {
+            // Sync dropdowns
+            const custOpts = '<option value="">Chọn khách hàng...</option>' +
+                state.customers.map(c=>`<option value="${c.id}">${c.full_name} - ${c.national_id}</option>`).join('');
+            document.getElementById('doc-cust-id').innerHTML = custOpts;
+            const appOpts = '<option value="">— Không liên kết —</option>' +
+                state.applications.map(a=>`<option value="${a.id}">${a.application_no||a.id}</option>`).join('');
+            document.getElementById('doc-app-id').innerHTML = appOpts;
+
+            const data = await callApi(PORTS.DOCUMENT, '/documents');
+            state._docs = data;
+            const tbody = document.getElementById('doc-list');
+            if (!data.length) { tbody.innerHTML='<tr><td colspan="6" class="px-4 py-8 text-center text-gray-400 italic">Chưa có tài liệu nào.</td></tr>'; return; }
+            tbody.innerHTML = data.map(d => {
+                const cust = state.customers.find(c=>c.id===d.customer_id);
+                return `<tr class="hover:bg-gray-50">
+                    <td class="px-4 py-3 text-sm">${cust?cust.full_name:(d.customer_id?d.customer_id.substring(0,8)+'...':'—')}</td>
+                    <td class="px-4 py-3 text-sm font-mono">${d.document_type||'—'}</td>
+                    <td class="px-4 py-3 text-sm">${d.document_name||'—'}</td>
+                    <td class="px-4 py-3 text-sm font-mono">${d.document_no||'—'}</td>
+                    <td class="px-4 py-3">${_docStatusBadge(d.status)}</td>
+                    <td class="px-4 py-3 space-x-1">
+                        <button onclick="openDocPanel('files','${d.id}','${(d.document_name||d.document_type).replace(/'/g,'')}')" class="text-xs bg-blue-500 text-white px-2 py-1 rounded">📎 Files</button>
+                        <button onclick="openDocPanel('ocr','${d.id}','${(d.document_name||d.document_type).replace(/'/g,'')}')" class="text-xs bg-purple-500 text-white px-2 py-1 rounded">🔍 OCR</button>
+                        <button onclick="openDocPanel('verify','${d.id}','${(d.document_name||d.document_type).replace(/'/g,'')}')" class="text-xs bg-orange-500 text-white px-2 py-1 rounded">✅ Xác minh</button>
+                        <button onclick="editDoc('${d.id}')" class="text-xs bg-yellow-500 text-white px-2 py-1 rounded">Sửa</button>
+                        <button onclick="deleteDoc('${d.id}')" class="text-xs bg-red-500 text-white px-2 py-1 rounded">Xóa</button>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        function resetDocForm() {
+            ['doc-id','doc-no','doc-name','doc-issue-date','doc-expiry-date'].forEach(id=>document.getElementById(id).value='');
+            document.getElementById('doc-cust-id').value='';
+            document.getElementById('doc-app-id').value='';
+            document.getElementById('doc-type').value='NATIONAL_ID';
+            document.getElementById('doc-status').value='UPLOADED';
+            document.getElementById('doc-save-btn').innerText='+ Thêm tài liệu';
+            document.getElementById('doc-form-title').innerText='Thêm Tài Liệu Mới';
+            document.getElementById('doc-cancel-btn').classList.add('hidden');
+        }
+
+        function editDoc(id) {
+            const d = (state._docs||[]).find(x=>x.id===id); if(!d) return;
+            document.getElementById('doc-id').value = d.id;
+            document.getElementById('doc-cust-id').value = d.customer_id||'';
+            document.getElementById('doc-app-id').value = d.application_id||'';
+            document.getElementById('doc-type').value = d.document_type||'NATIONAL_ID';
+            document.getElementById('doc-name').value = d.document_name||'';
+            document.getElementById('doc-no').value = d.document_no||'';
+            document.getElementById('doc-status').value = d.status||'UPLOADED';
+            document.getElementById('doc-issue-date').value = d.issue_date?String(d.issue_date).substring(0,10):'';
+            document.getElementById('doc-expiry-date').value = d.expiry_date?String(d.expiry_date).substring(0,10):'';
+            document.getElementById('doc-save-btn').innerText='💾 Cập nhật tài liệu';
+            document.getElementById('doc-form-title').innerText=`Chỉnh sửa: ${d.document_name||d.document_type}`;
+            document.getElementById('doc-cancel-btn').classList.remove('hidden');
+            document.getElementById('doc-cust-id').scrollIntoView({behavior:'smooth'});
+        }
+
+        async function saveDoc() {
+            const id = document.getElementById('doc-id').value;
+            const custId = document.getElementById('doc-cust-id').value;
+            if (!custId) { alert('Vui lòng chọn khách hàng.'); return; }
+            const body = {
+                customer_id: custId,
+                document_type: document.getElementById('doc-type').value,
+                document_name: document.getElementById('doc-name').value || document.getElementById('doc-type').value,
+                status: document.getElementById('doc-status').value,
+            };
+            const appId = document.getElementById('doc-app-id').value;
+            const docNo = document.getElementById('doc-no').value.trim();
+            const issueDate = document.getElementById('doc-issue-date').value;
+            const expiryDate = document.getElementById('doc-expiry-date').value;
+            if (appId) body.application_id = appId;
+            if (docNo) body.document_no = docNo;
+            if (issueDate) body.issue_date = issueDate;
+            if (expiryDate) body.expiry_date = expiryDate;
+            if (id) {
+                await callApi(PORTS.DOCUMENT, `/documents/${id}`, 'PUT', body);
+                alert('Cập nhật tài liệu thành công!');
+            } else {
+                await callApi(PORTS.DOCUMENT, '/documents', 'POST', body);
+                alert('Thêm tài liệu thành công!');
+            }
+            resetDocForm(); loadDocs();
+        }
+
+        async function deleteDoc(id) {
+            const d=(state._docs||[]).find(x=>x.id===id);
+            if(!confirm(`Xóa tài liệu "${d?d.document_name||d.document_type:id}"?`)) return;
+            await callApi(PORTS.DOCUMENT, `/documents/${id}`, 'DELETE');
+            loadDocs();
+        }
+
+        // ── Sub-panels ────────────────────────────────────────────
+        function openDocPanel(type, docId, docName) {
+            ['files','ocr','verify'].forEach(t => document.getElementById(`doc-${t}-panel`).classList.add('hidden'));
+            document.getElementById(`doc-${type}-panel`).classList.remove('hidden');
+            document.getElementById(`doc-${type}-title`).innerText = docName;
+            if (type==='files')  { document.getElementById('file-doc-id').value=docId;   document.getElementById('file-uploader').value=state.user?state.user.username:'';  resetDocFileForm();   loadDocFiles(docId); }
+            if (type==='ocr')    { document.getElementById('ocr-doc-id').value=docId;    document.getElementById('ocr-processed-at').value=new Date().toISOString().substring(0,16); resetDocOcrForm();    loadDocOcr(docId); }
+            if (type==='verify') { document.getElementById('verify-doc-id').value=docId; document.getElementById('verify-by').value=state.user?state.user.username:'';         resetDocVerifyForm(); loadDocVerify(docId); }
+            document.getElementById(`doc-${type}-panel`).scrollIntoView({behavior:'smooth'});
+        }
+        function closeDocPanel(type) { document.getElementById(`doc-${type}-panel`).classList.add('hidden'); }
+
+        // ── Files ─────────────────────────────────────────────────
+        function resetDocFileForm() {
+            document.getElementById('file-id').value='';
+            document.getElementById('file-name').value='';
+            document.getElementById('file-url').value='';
+            document.getElementById('file-mime').value='application/pdf';
+            document.getElementById('file-size').value='';
+            document.getElementById('file-provider').value='LOCAL';
+            document.getElementById('file-save-btn').innerText='+ Thêm file';
+        }
+        async function loadDocFiles(docId) {
+            const id=docId||document.getElementById('file-doc-id').value;
+            const data=await callApi(PORTS.DOCUMENT,`/documents/${id}/files`);
+            state._docFiles=data;
+            const tbody=document.getElementById('doc-files-list');
+            tbody.innerHTML=data.length?data.map(f=>`<tr class="hover:bg-gray-50">
+                <td class="px-4 py-2 text-sm font-medium">${f.file_name}</td>
+                <td class="px-4 py-2 text-xs text-blue-600 max-w-xs truncate" title="${f.file_url}">${f.file_url}</td>
+                <td class="px-4 py-2 text-xs">${f.mime_type||'—'}</td>
+                <td class="px-4 py-2 text-xs">${f.storage_provider||'—'}</td>
+                <td class="px-4 py-2 text-sm">${f.uploaded_by||'—'}</td>
+                <td class="px-4 py-2 space-x-1">
+                    <button onclick="editDocFile('${f.id}')" class="text-xs bg-yellow-500 text-white px-2 py-1 rounded">Sửa</button>
+                    <button onclick="deleteDocFile('${f.id}')" class="text-xs bg-red-500 text-white px-2 py-1 rounded">Xóa</button>
+                </td></tr>`).join(''):'<tr><td colspan="6" class="px-4 py-4 text-center text-gray-400 italic">Chưa có file nào.</td></tr>';
+        }
+        function editDocFile(id) {
+            const f=(state._docFiles||[]).find(x=>x.id===id); if(!f) return;
+            document.getElementById('file-id').value=f.id;
+            document.getElementById('file-name').value=f.file_name||'';
+            document.getElementById('file-url').value=f.file_url||'';
+            document.getElementById('file-mime').value=f.mime_type||'application/pdf';
+            document.getElementById('file-size').value=f.file_size||'';
+            document.getElementById('file-provider').value=f.storage_provider||'LOCAL';
+            document.getElementById('file-uploader').value=f.uploaded_by||'';
+            document.getElementById('file-save-btn').innerText='💾 Cập nhật file';
+        }
+        async function saveDocFile() {
+            const id=document.getElementById('file-id').value;
+            const docId=document.getElementById('file-doc-id').value;
+            const fileName=document.getElementById('file-name').value.trim();
+            const fileUrl=document.getElementById('file-url').value.trim();
+            if(!fileName){alert('Vui lòng nhập tên file.');return;}
+            if(!fileUrl){alert('Vui lòng nhập URL file.');return;}
+            const body={file_name:fileName,file_url:fileUrl,mime_type:document.getElementById('file-mime').value,storage_provider:document.getElementById('file-provider').value,uploaded_by:document.getElementById('file-uploader').value};
+            const sz=parseFloat(document.getElementById('file-size').value);
+            if(sz>0) body.file_size=sz;
+            if(id){await callApi(PORTS.DOCUMENT,`/document-files/${id}`,'PUT',body);alert('Cập nhật file thành công!');}
+            else{await callApi(PORTS.DOCUMENT,`/documents/${docId}/files`,'POST',body);alert('Thêm file thành công!');}
+            resetDocFileForm(); loadDocFiles(docId);
+        }
+        async function deleteDocFile(id) {
+            if(!confirm('Xóa file này?')) return;
+            const docId=document.getElementById('file-doc-id').value;
+            await callApi(PORTS.DOCUMENT,`/document-files/${id}`,'DELETE');
+            loadDocFiles(docId);
+        }
+
+        // ── OCR ──────────────────────────────────────────────────
+        function resetDocOcrForm() {
+            document.getElementById('ocr-id').value='';
+            document.getElementById('ocr-provider').value='';
+            document.getElementById('ocr-score').value='';
+            document.getElementById('ocr-text').value='';
+            document.getElementById('ocr-processed-at').value=new Date().toISOString().substring(0,16);
+            document.getElementById('ocr-save-btn').innerText='+ Thêm OCR';
+        }
+        async function loadDocOcr(docId) {
+            const id=docId||document.getElementById('ocr-doc-id').value;
+            const data=await callApi(PORTS.DOCUMENT,`/documents/${id}/ocr-results`);
+            state._docOcr=data;
+            const tbody=document.getElementById('doc-ocr-list');
+            tbody.innerHTML=data.length?data.map(o=>`<tr class="hover:bg-gray-50">
+                <td class="px-4 py-2 text-sm">${o.ocr_provider||'—'}</td>
+                <td class="px-4 py-2 text-sm"><span class="px-2 py-0.5 bg-purple-100 text-purple-800 rounded-full text-xs">${o.confidence_score!=null?o.confidence_score+'%':'—'}</span></td>
+                <td class="px-4 py-2 text-sm max-w-xs truncate" title="${o.ocr_text||''}">${o.ocr_text?o.ocr_text.substring(0,60)+'...':'—'}</td>
+                <td class="px-4 py-2 text-xs text-gray-500">${o.processed_at?String(o.processed_at).substring(0,16).replace('T',' '):'—'}</td>
+                <td class="px-4 py-2 space-x-1">
+                    <button onclick="editDocOcr('${o.id}')" class="text-xs bg-yellow-500 text-white px-2 py-1 rounded">Sửa</button>
+                    <button onclick="deleteDocOcr('${o.id}')" class="text-xs bg-red-500 text-white px-2 py-1 rounded">Xóa</button>
+                </td></tr>`).join(''):'<tr><td colspan="5" class="px-4 py-4 text-center text-gray-400 italic">Chưa có kết quả OCR nào.</td></tr>';
+        }
+        function editDocOcr(id) {
+            const o=(state._docOcr||[]).find(x=>x.id===id); if(!o) return;
+            document.getElementById('ocr-id').value=o.id;
+            document.getElementById('ocr-provider').value=o.ocr_provider||'';
+            document.getElementById('ocr-score').value=o.confidence_score!=null?o.confidence_score:'';
+            document.getElementById('ocr-text').value=o.ocr_text||'';
+            document.getElementById('ocr-processed-at').value=o.processed_at?String(o.processed_at).substring(0,16):'';
+            document.getElementById('ocr-save-btn').innerText='💾 Cập nhật OCR';
+        }
+        async function saveDocOcr() {
+            const id=document.getElementById('ocr-id').value;
+            const docId=document.getElementById('ocr-doc-id').value;
+            const body={ocr_provider:document.getElementById('ocr-provider').value||'MANUAL',ocr_text:document.getElementById('ocr-text').value};
+            const score=parseFloat(document.getElementById('ocr-score').value);
+            if(!isNaN(score)) body.confidence_score=score;
+            const pat=document.getElementById('ocr-processed-at').value;
+            if(pat) body.processed_at=pat.replace('T',' ')+':00';
+            if(id){await callApi(PORTS.DOCUMENT,`/document-ocr-results/${id}`,'PUT',body);alert('Cập nhật OCR thành công!');}
+            else{await callApi(PORTS.DOCUMENT,`/documents/${docId}/ocr-results`,'POST',body);alert('Thêm OCR thành công!');}
+            resetDocOcrForm(); loadDocOcr(docId);
+        }
+        async function deleteDocOcr(id) {
+            if(!confirm('Xóa kết quả OCR này?')) return;
+            const docId=document.getElementById('ocr-doc-id').value;
+            await callApi(PORTS.DOCUMENT,`/document-ocr-results/${id}`,'DELETE');
+            loadDocOcr(docId);
+        }
+
+        // ── Verification ─────────────────────────────────────────
+        function resetDocVerifyForm() {
+            document.getElementById('verify-id').value='';
+            document.getElementById('verify-status').value='VERIFIED';
+            document.getElementById('verify-reason').value='';
+            document.getElementById('verify-remarks').value='';
+            document.getElementById('verify-save-btn').innerText='+ Thêm xác minh';
+        }
+        async function loadDocVerify(docId) {
+            const id=docId||document.getElementById('verify-doc-id').value;
+            const data=await callApi(PORTS.DOCUMENT,`/documents/${id}/verifications`);
+            state._docVerify=data;
+            const tbody=document.getElementById('doc-verify-list');
+            tbody.innerHTML=data.length?data.map(v=>{
+                const ok=v.verification_status==='VERIFIED';
+                const badge=ok?'<span class="px-2 py-0.5 bg-green-100 text-green-800 rounded-full text-xs font-medium">✅ VERIFIED</span>':'<span class="px-2 py-0.5 bg-red-100 text-red-800 rounded-full text-xs font-medium">❌ REJECTED</span>';
+                const at=v.verified_at?String(v.verified_at).substring(0,16).replace('T',' '):'—';
+                return `<tr class="hover:bg-gray-50 ${ok?'':'bg-red-50'}">
+                    <td class="px-4 py-2">${badge}</td>
+                    <td class="px-4 py-2 text-sm">${v.verified_by||'—'}</td>
+                    <td class="px-4 py-2 text-sm text-red-600">${v.rejection_reason||'—'}</td>
+                    <td class="px-4 py-2 text-sm">${v.remarks||'—'}</td>
+                    <td class="px-4 py-2 text-xs text-gray-500">${at}</td>
+                    <td class="px-4 py-2 space-x-1">
+                        <button onclick="editDocVerify('${v.id}')" class="text-xs bg-yellow-500 text-white px-2 py-1 rounded">Sửa</button>
+                        <button onclick="deleteDocVerify('${v.id}')" class="text-xs bg-red-500 text-white px-2 py-1 rounded">Xóa</button>
+                    </td></tr>`;
+            }).join(''):'<tr><td colspan="6" class="px-4 py-4 text-center text-gray-400 italic">Chưa có xác minh nào.</td></tr>';
+        }
+        function editDocVerify(id) {
+            const v=(state._docVerify||[]).find(x=>x.id===id); if(!v) return;
+            document.getElementById('verify-id').value=v.id;
+            document.getElementById('verify-status').value=v.verification_status||'VERIFIED';
+            document.getElementById('verify-by').value=v.verified_by||'';
+            document.getElementById('verify-reason').value=v.rejection_reason||'';
+            document.getElementById('verify-remarks').value=v.remarks||'';
+            document.getElementById('verify-save-btn').innerText='💾 Cập nhật xác minh';
+        }
+        async function saveDocVerify() {
+            const id=document.getElementById('verify-id').value;
+            const docId=document.getElementById('verify-doc-id').value;
+            const verifiedBy=document.getElementById('verify-by').value.trim();
+            if(!verifiedBy){alert('Vui lòng nhập tên người xác minh.');return;}
+            const body={verification_status:document.getElementById('verify-status').value,verified_by:verifiedBy,rejection_reason:document.getElementById('verify-reason').value,remarks:document.getElementById('verify-remarks').value};
+            if(id){await callApi(PORTS.DOCUMENT,`/document-verifications/${id}`,'PUT',body);alert('Cập nhật xác minh thành công!');}
+            else{await callApi(PORTS.DOCUMENT,`/documents/${docId}/verify`,'POST',body);alert('Thêm xác minh thành công!');}
+            resetDocVerifyForm(); loadDocVerify(docId);
+        }
+        async function deleteDocVerify(id) {
+            if(!confirm('Xóa bản ghi xác minh này?')) return;
+            const docId=document.getElementById('verify-doc-id').value;
+            await callApi(PORTS.DOCUMENT,`/document-verifications/${id}`,'DELETE');
+            loadDocVerify(docId);
+        }
+
+        // ========== SERVICE MANAGEMENT ==========
+        let _svcRefreshTimer = null;
+        let _svcLogName = null;
+
+        function startAutoRefresh() {
+            stopAutoRefresh();
+            if (!document.getElementById('svc-auto-refresh').checked) return;
+            _svcRefreshTimer = setInterval(() => {
+                if (document.getElementById('section-services').classList.contains('active')) {
+                    loadServices(true);
+                }
+            }, 5000);
+        }
+
+        function stopAutoRefresh() {
+            if (_svcRefreshTimer) { clearInterval(_svcRefreshTimer); _svcRefreshTimer = null; }
+        }
+
+        function toggleAutoRefresh() {
+            document.getElementById('svc-auto-refresh').checked ? startAutoRefresh() : stopAutoRefresh();
+        }
+
+        async function loadServices(silent = false) {
+            const tbody = document.getElementById('svc-table-body');
+            if (!silent) tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-gray-400">Đang tải...</td></tr>';
+            try {
+                const res = await fetch('/admin/services');
+                const services = await res.json();
+                renderServices(services);
+                const now = new Date().toLocaleTimeString('vi-VN');
+                document.getElementById('svc-last-refresh').innerText = `Cập nhật lúc ${now}`;
+                if (_svcLogName) refreshLog();
+            } catch(e) {
+                tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-6 text-center text-red-500">Lỗi kết nối admin API: ${e.message}</td></tr>`;
+            }
+        }
+
+        function renderServices(services) {
+            const tbody = document.getElementById('svc-table-body');
+            let upCount = 0, downCount = 0;
+            tbody.innerHTML = services.map(s => {
+                const isUp = s.health === 'UP';
+                const isRunning = s.running;
+                if (isUp) upCount++; else downCount++;
+
+                let statusBadge;
+                if (isUp) {
+                    statusBadge = '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">● UP</span>';
+                } else if (isRunning) {
+                    statusBadge = '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">◌ STARTING</span>';
+                } else {
+                    statusBadge = '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">○ DOWN</span>';
+                }
+
+                const jarBadge = s.has_jar
+                    ? `<span class="text-xs text-green-600" title="${s.jar}">✓ có JAR</span>`
+                    : '<span class="text-xs text-red-500">✗ chưa build</span>';
+
+                const btnStart   = `<button onclick="svcAction('${s.name}','start')"   class="px-2 py-1 text-xs bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-40" ${isRunning ? 'disabled' : ''}>▶ Start</button>`;
+                const btnStop    = `<button onclick="svcAction('${s.name}','stop')"    class="px-2 py-1 text-xs bg-red-600 text-white rounded hover:bg-red-700 disabled:opacity-40"   ${!isRunning ? 'disabled' : ''}>⏹ Stop</button>`;
+                const btnRestart = `<button onclick="svcAction('${s.name}','restart')" class="px-2 py-1 text-xs bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-40"  ${!isRunning ? 'disabled' : ''}>🔄 Restart</button>`;
+                const btnLog     = `<button onclick="openSvcLog('${s.name}')"          class="px-2 py-1 text-xs bg-gray-600 text-white rounded hover:bg-gray-700">📋 Log</button>`;
+
+                const rowClass = isUp ? '' : (isRunning ? 'bg-yellow-50' : 'bg-red-50');
+                return `<tr class="${rowClass} hover:bg-gray-50 transition">
+                    <td class="px-4 py-3 font-mono text-sm font-medium">${s.name}</td>
+                    <td class="px-4 py-3 text-sm text-gray-600">${s.port}</td>
+                    <td class="px-4 py-3">${statusBadge}</td>
+                    <td class="px-4 py-3 text-xs text-gray-500 font-mono">${s.pid || '—'}</td>
+                    <td class="px-4 py-3">${jarBadge}</td>
+                    <td class="px-4 py-3">
+                        <div class="flex gap-1">${btnStart}${btnStop}${btnRestart}${btnLog}</div>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        async function svcAction(name, action) {
+            const labels = { start: 'Khởi động', stop: 'Dừng', restart: 'Restart' };
+            const confirmMsg = {
+                stop: `Bạn có chắc muốn DỪNG ${name}?`,
+                restart: `Bạn có chắc muốn RESTART ${name}?`,
+            };
+            if (confirmMsg[action] && !confirm(confirmMsg[action])) return;
+            try {
+                const res = await fetch(`/admin/services/${name}/${action}`, { method: 'POST' });
+                const data = await res.json();
+                if (data.ok === false) {
+                    alert(`${labels[action]} thất bại: ${data.error}`);
+                } else {
+                    setTimeout(() => loadServices(true), action === 'stop' ? 2000 : 3000);
+                }
+            } catch(e) {
+                alert(`Lỗi: ${e.message}`);
+            }
+            loadServices(true);
+        }
+
+        async function svcStartAll() {
+            if (!confirm('Khởi động TẤT CẢ dịch vụ chưa chạy?')) return;
+            const res = await fetch('/admin/services');
+            const services = await res.json();
+            const downs = services.filter(s => !s.running && s.has_jar);
+            if (downs.length === 0) { alert('Tất cả dịch vụ đang chạy.'); return; }
+            for (const s of downs) {
+                await fetch(`/admin/services/${s.name}/start`, { method: 'POST' });
+            }
+            setTimeout(() => loadServices(), 4000);
+        }
+
+        async function svcStopAll() {
+            if (!confirm('Dừng TẤT CẢ dịch vụ đang chạy?')) return;
+            const res = await fetch('/admin/services');
+            const services = await res.json();
+            const ups = services.filter(s => s.running);
+            for (const s of ups) {
+                await fetch(`/admin/services/${s.name}/stop`, { method: 'POST' });
+            }
+            setTimeout(() => loadServices(), 3000);
+        }
+
+        async function openSvcLog(name) {
+            _svcLogName = name;
+            document.getElementById('svc-log-title').innerText = name;
+            document.getElementById('svc-log-panel').classList.remove('hidden');
+            document.getElementById('svc-log-panel').scrollIntoView({ behavior: 'smooth' });
+            await refreshLog();
+        }
+
+        async function refreshLog() {
+            if (!_svcLogName) return;
+            const lines = document.getElementById('svc-log-lines').value;
+            const res = await fetch(`/admin/services/${_svcLogName}/logs?lines=${lines}`);
+            const data = await res.json();
+            const pre = document.getElementById('svc-log-content');
+            pre.textContent = data.content || data.error || '(trống)';
+            pre.scrollTop = pre.scrollHeight;
+        }
+
+        function closeSvcLog() {
+            document.getElementById('svc-log-panel').classList.add('hidden');
+            _svcLogName = null;
+        }
+
+    </script>
+
+    <!-- ========== AUDIT LOG MODAL ========== -->
+    <div id="audit-modal" class="hidden fixed inset-0 bg-black bg-opacity-60 z-50 flex items-start justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-5xl my-6">
+
+            <!-- Modal Header -->
+            <div class="sticky top-0 bg-gradient-to-r from-slate-800 to-slate-700 text-white rounded-t-2xl px-6 py-4 flex items-center justify-between z-10">
+                <div>
+                    <h2 class="text-lg font-bold">📋 Nhật ký tài sản đảm bảo</h2>
+                    <p id="audit-subtitle" class="text-slate-300 text-sm mt-0.5"></p>
+                </div>
+                <button onclick="closeAuditModal()" class="text-slate-300 hover:text-white text-2xl font-bold leading-none">✕</button>
+            </div>
+
+            <!-- Collateral Info Card -->
+            <div id="audit-info" class="mx-6 mt-6 p-4 bg-slate-50 rounded-xl border border-slate-200 grid grid-cols-3 gap-3 text-sm"></div>
+
+            <!-- Loading indicator -->
+            <div id="audit-loading" class="text-center py-12 text-gray-400">
+                <div class="text-3xl mb-2">⏳</div>Đang tải dữ liệu nhật ký...
+            </div>
+
+            <!-- Sections -->
+            <div id="audit-body" class="hidden px-6 pb-6 space-y-6 mt-4">
+
+                <!-- Valuations -->
+                <div class="rounded-xl border border-indigo-200 overflow-hidden">
+                    <div class="bg-indigo-600 text-white px-4 py-3 flex items-center justify-between">
+                        <span class="font-semibold">📊 Lịch sử Định giá</span>
+                        <span id="audit-val-count" class="bg-indigo-500 text-xs px-2 py-0.5 rounded-full"></span>
+                    </div>
+                    <div id="audit-val-empty" class="hidden text-center py-6 text-gray-400 italic text-sm">Chưa có định giá nào.</div>
+                    <table id="audit-val-table" class="hidden min-w-full divide-y divide-gray-200">
+                        <thead class="bg-indigo-50">
+                            <tr>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Tổ chức định giá</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Giá thị trường</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Giá bán ép</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Ngày định giá</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Hết hạn</th>
+                            </tr>
+                        </thead>
+                        <tbody id="audit-val-body" class="bg-white divide-y divide-gray-100"></tbody>
+                    </table>
+                </div>
+
+                <!-- Owners -->
+                <div class="rounded-xl border border-green-200 overflow-hidden">
+                    <div class="bg-green-600 text-white px-4 py-3 flex items-center justify-between">
+                        <span class="font-semibold">👤 Chủ sở hữu</span>
+                        <span id="audit-own-count" class="bg-green-500 text-xs px-2 py-0.5 rounded-full"></span>
+                    </div>
+                    <div id="audit-own-empty" class="hidden text-center py-6 text-gray-400 italic text-sm">Chưa có chủ sở hữu nào.</div>
+                    <table id="audit-own-table" class="hidden min-w-full divide-y divide-gray-200">
+                        <thead class="bg-green-50">
+                            <tr>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Tên chủ sở hữu</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">CMND/CCCD</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Tỷ lệ sở hữu</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Mối quan hệ</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Khách hàng</th>
+                            </tr>
+                        </thead>
+                        <tbody id="audit-own-body" class="bg-white divide-y divide-gray-100"></tbody>
+                    </table>
+                </div>
+
+                <!-- Legal Checks -->
+                <div class="rounded-xl border border-orange-200 overflow-hidden">
+                    <div class="bg-orange-500 text-white px-4 py-3 flex items-center justify-between">
+                        <span class="font-semibold">⚖️ Kiểm tra pháp lý</span>
+                        <span id="audit-leg-count" class="bg-orange-400 text-xs px-2 py-0.5 rounded-full"></span>
+                    </div>
+                    <div id="audit-leg-empty" class="hidden text-center py-6 text-gray-400 italic text-sm">Chưa có kiểm tra pháp lý nào.</div>
+                    <table id="audit-leg-table" class="hidden min-w-full divide-y divide-gray-200">
+                        <thead class="bg-orange-50">
+                            <tr>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Kết quả</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Số đăng ký</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Chi tiết</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Người kiểm tra</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Thời gian</th>
+                            </tr>
+                        </thead>
+                        <tbody id="audit-leg-body" class="bg-white divide-y divide-gray-100"></tbody>
+                    </table>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+    // ========== AUDIT LOG MODAL ==========
+    async function openAuditModal(collateralId) {
+        const coll = state.collaterals.find(c => c.id === collateralId);
+        if (!coll) return;
+
+        // Show modal with loading state
+        document.getElementById('audit-modal').classList.remove('hidden');
+        document.getElementById('audit-loading').classList.remove('hidden');
+        document.getElementById('audit-body').classList.add('hidden');
+        document.getElementById('audit-subtitle').innerText =
+            `${coll.collateral_type}  ·  Port ${coll.estimated_value ? new Intl.NumberFormat('vi-VN').format(coll.estimated_value) + ' ₫' : ''}  ·  Trạng thái: ${coll.status || '—'}`;
+
+        // Collateral info card
+        const customer = state.customers.find(x => x.id === coll.customer_id);
+        document.getElementById('audit-info').innerHTML = [
+            ['Loại tài sản', coll.collateral_type],
+            ['Khách hàng', customer ? customer.full_name : (coll.customer_id || '—')],
+            ['Trạng thái', `<span class="font-semibold ${coll.status === 'ACCEPTED' ? 'text-green-600' : coll.status === 'REJECTED' ? 'text-red-600' : 'text-blue-600'}">${coll.status || '—'}</span>`],
+            ['Giá trị ước tính', coll.estimated_value ? new Intl.NumberFormat('vi-VN').format(coll.estimated_value) + ' ₫' : '—'],
+            ['Giá trị chấp thuận', coll.accepted_value ? new Intl.NumberFormat('vi-VN').format(coll.accepted_value) + ' ₫' : '—'],
+            ['Mô tả', coll.description || '—'],
+        ].map(([label, val]) =>
+            `<div><span class="text-gray-500 text-xs block">${label}</span><span class="font-medium">${val}</span></div>`
+        ).join('');
+
+        // Fetch all 3 in parallel
+        try {
+            const [valuations, owners, legalChecks] = await Promise.all([
+                callApi(PORTS.COLLATERAL, `/collaterals/${collateralId}/valuations`).catch(() => []),
+                callApi(PORTS.COLLATERAL, `/collaterals/${collateralId}/owners`).catch(() => []),
+                callApi(PORTS.COLLATERAL, `/collaterals/${collateralId}/legal-checks`).catch(() => []),
+            ]);
+            renderAuditModal(valuations, owners, legalChecks);
+        } catch(e) {
+            document.getElementById('audit-loading').innerText = 'Lỗi tải dữ liệu: ' + e.message;
+        }
+    }
+
+    function renderAuditModal(valuations, owners, legalChecks) {
+        document.getElementById('audit-loading').classList.add('hidden');
+        document.getElementById('audit-body').classList.remove('hidden');
+
+        // --- Valuations ---
+        document.getElementById('audit-val-count').innerText = `${valuations.length} bản ghi`;
+        if (valuations.length === 0) {
+            document.getElementById('audit-val-empty').classList.remove('hidden');
+            document.getElementById('audit-val-table').classList.add('hidden');
+        } else {
+            document.getElementById('audit-val-empty').classList.add('hidden');
+            document.getElementById('audit-val-table').classList.remove('hidden');
+            document.getElementById('audit-val-body').innerHTML = valuations.map(v => `
+                <tr class="hover:bg-indigo-50">
+                    <td class="px-4 py-2.5 text-sm">${v.valuation_provider || '—'}</td>
+                    <td class="px-4 py-2.5 text-sm font-medium text-indigo-700">${new Intl.NumberFormat('vi-VN').format(v.market_value)} ₫</td>
+                    <td class="px-4 py-2.5 text-sm">${new Intl.NumberFormat('vi-VN').format(v.forced_sale_value)} ₫</td>
+                    <td class="px-4 py-2.5 text-sm">${v.valuation_date ? String(v.valuation_date).substring(0,10) : '—'}</td>
+                    <td class="px-4 py-2.5 text-sm">${v.valuation_expiry_date ? String(v.valuation_expiry_date).substring(0,10) : '—'}</td>
+                </tr>`).join('');
+        }
+
+        // --- Owners ---
+        document.getElementById('audit-own-count').innerText = `${owners.length} người`;
+        if (owners.length === 0) {
+            document.getElementById('audit-own-empty').classList.remove('hidden');
+            document.getElementById('audit-own-table').classList.add('hidden');
+        } else {
+            document.getElementById('audit-own-empty').classList.add('hidden');
+            document.getElementById('audit-own-table').classList.remove('hidden');
+            document.getElementById('audit-own-body').innerHTML = owners.map(o => {
+                const cust = state.customers.find(c => c.id === o.owner_customer_id);
+                return `<tr class="hover:bg-green-50">
+                    <td class="px-4 py-2.5 text-sm font-medium">${o.owner_name || '—'}</td>
+                    <td class="px-4 py-2.5 text-sm font-mono">${o.owner_national_id || '—'}</td>
+                    <td class="px-4 py-2.5 text-sm">
+                        <span class="px-2 py-0.5 bg-green-100 text-green-800 rounded-full text-xs font-medium">${o.ownership_ratio}%</span>
+                    </td>
+                    <td class="px-4 py-2.5 text-sm">${o.relationship || '—'}</td>
+                    <td class="px-4 py-2.5 text-sm">${cust ? cust.full_name : (o.owner_customer_id ? '—' : '—')}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        // --- Legal Checks ---
+        document.getElementById('audit-leg-count').innerText = `${legalChecks.length} lần kiểm tra`;
+        if (legalChecks.length === 0) {
+            document.getElementById('audit-leg-empty').classList.remove('hidden');
+            document.getElementById('audit-leg-table').classList.add('hidden');
+        } else {
+            document.getElementById('audit-leg-empty').classList.add('hidden');
+            document.getElementById('audit-leg-table').classList.remove('hidden');
+            document.getElementById('audit-leg-body').innerHTML = legalChecks.map(c => {
+                const isClear = c.legal_status === 'CLEAR';
+                const badge = isClear
+                    ? '<span class="px-2 py-0.5 bg-green-100 text-green-800 rounded-full text-xs font-medium">✅ CLEAR</span>'
+                    : '<span class="px-2 py-0.5 bg-red-100 text-red-800 rounded-full text-xs font-medium">❌ FAILED</span>';
+                const checkedAt = c.checked_at ? String(c.checked_at).substring(0,16).replace('T',' ') : '—';
+                return `<tr class="hover:bg-orange-50 ${isClear ? '' : 'bg-red-50'}">
+                    <td class="px-4 py-2.5">${badge}</td>
+                    <td class="px-4 py-2.5 text-sm font-mono">${c.registration_no || '—'}</td>
+                    <td class="px-4 py-2.5 text-sm">${c.check_result || '—'}</td>
+                    <td class="px-4 py-2.5 text-sm">${c.checked_by || '—'}</td>
+                    <td class="px-4 py-2.5 text-xs text-gray-500">${checkedAt}</td>
+                </tr>`;
+            }).join('');
+        }
+    }
+
+    function closeAuditModal() {
+        document.getElementById('audit-modal').classList.add('hidden');
+    }
+
+    // Close modal when clicking backdrop
+    document.getElementById('audit-modal').addEventListener('click', function(e) {
+        if (e.target === this) closeAuditModal();
+    });
+
+    // ========== CUSTOMER DETAIL MODAL ==========
+    async function showCustomerDetail(id) {
+        const modal = document.getElementById('cust-modal');
+        modal.classList.remove('hidden');
+        document.getElementById('cust-modal-loading').classList.remove('hidden');
+        document.getElementById('cust-modal-body').classList.add('hidden');
+        document.getElementById('cust-modal-subtitle').innerText = 'Đang tải...';
+
+        try {
+            const c = await callApi(PORTS.CUSTOMER, `/customers/${id}`);
+            const emailVal = typeof c.email === 'object' ? (c.email?.value || '—') : (c.email || '—');
+            document.getElementById('cust-modal-subtitle').innerText = c.full_name;
+            document.getElementById('cust-modal-info').innerHTML = [
+                ['Họ và tên',        c.full_name || '—'],
+                ['CCCD/CMND',        c.national_id || '—'],
+                ['Số điện thoại',    c.phone_number || '—'],
+                ['Email',            emailVal],
+                ['Loại khách hàng',  c.customer_type || '—'],
+                ['Trạng thái',       `<span class="px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">${c.status}</span>`],
+                ['Mã CIF',           c.cif_no || '—'],
+                ['Ngày tạo',         c.created_at ? String(c.created_at).substring(0,10) : '—'],
+            ].map(([l, v]) => `
+                <div class="bg-white rounded-lg p-3 border border-gray-100">
+                    <span class="text-gray-400 text-xs block mb-1">${l}</span>
+                    <span class="font-semibold text-sm text-gray-800">${v}</span>
+                </div>`).join('');
+
+            // Loan applications
+            const apps = (state.applications || []).filter(a => a.customer_id === id);
+            document.getElementById('cust-modal-apps-count').innerText = apps.length + ' hồ sơ';
+            if (apps.length === 0) {
+                document.getElementById('cust-modal-apps-empty').classList.remove('hidden');
+                document.getElementById('cust-modal-apps-table').classList.add('hidden');
+            } else {
+                document.getElementById('cust-modal-apps-empty').classList.add('hidden');
+                document.getElementById('cust-modal-apps-table').classList.remove('hidden');
+                document.getElementById('cust-modal-apps-body').innerHTML = apps.map(a => `
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-4 py-2 text-sm font-mono">${a.application_no || '—'}</td>
+                        <td class="px-4 py-2 text-sm">${new Intl.NumberFormat('vi-VN').format(a.requested_amount)} ₫</td>
+                        <td class="px-4 py-2 text-sm">${a.requested_tenor_months ? a.requested_tenor_months + ' tháng' : '—'}</td>
+                        <td class="px-4 py-2">
+                            <span class="px-2 py-0.5 rounded-full text-xs font-medium ${getStatusClass(a.status)}">${a.status}</span>
+                        </td>
+                        <td class="px-4 py-2 text-xs text-gray-500">${a.created_at ? String(a.created_at).substring(0,10) : '—'}</td>
+                    </tr>`).join('');
+            }
+
+            // Collaterals
+            const colls = (state.collaterals || []).filter(co => co.customer_id === id);
+            document.getElementById('cust-modal-coll-count').innerText = colls.length + ' tài sản';
+            if (colls.length === 0) {
+                document.getElementById('cust-modal-coll-empty').classList.remove('hidden');
+                document.getElementById('cust-modal-coll-table').classList.add('hidden');
+            } else {
+                document.getElementById('cust-modal-coll-empty').classList.add('hidden');
+                document.getElementById('cust-modal-coll-table').classList.remove('hidden');
+                document.getElementById('cust-modal-coll-body').innerHTML = colls.map(co => `
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-4 py-2 text-sm font-medium">${co.collateral_type || '—'}</td>
+                        <td class="px-4 py-2 text-sm">${new Intl.NumberFormat('vi-VN').format(co.estimated_value || 0)} ₫</td>
+                        <td class="px-4 py-2 text-sm text-gray-500">${co.description || co.notes || '—'}</td>
+                    </tr>`).join('');
+            }
+
+            document.getElementById('cust-modal-loading').classList.add('hidden');
+            document.getElementById('cust-modal-body').classList.remove('hidden');
+        } catch(e) {
+            document.getElementById('cust-modal-loading').innerHTML =
+                `<div class="text-center py-8 text-red-500">⚠️ Không tải được dữ liệu: ${e.message}</div>`;
+        }
+    }
+
+    function closeCustomerModal() {
+        document.getElementById('cust-modal').classList.add('hidden');
+    }
+
+    </script>
+
+    <!-- CUSTOMER DETAIL MODAL -->
+    <div id="cust-modal" onclick="if(event.target===this)closeCustomerModal()" class="hidden fixed inset-0 bg-black bg-opacity-60 z-50 flex items-start justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl my-6">
+            <!-- Header -->
+            <div class="sticky top-0 bg-gradient-to-r from-blue-700 to-blue-600 text-white rounded-t-2xl px-6 py-4 flex items-center justify-between z-10">
+                <div>
+                    <h2 class="text-lg font-bold">👤 Chi tiết Khách hàng</h2>
+                    <p id="cust-modal-subtitle" class="text-blue-200 text-sm mt-0.5"></p>
+                </div>
+                <button onclick="closeCustomerModal()" class="text-blue-200 hover:text-white text-2xl font-bold leading-none">✕</button>
+            </div>
+
+            <!-- Loading -->
+            <div id="cust-modal-loading" class="text-center py-12 text-gray-400">
+                <div class="text-3xl mb-2">⏳</div>Đang tải thông tin khách hàng...
+            </div>
+
+            <!-- Body -->
+            <div id="cust-modal-body" class="hidden px-6 pb-6 space-y-5 mt-5">
+                <!-- Info grid -->
+                <div id="cust-modal-info" class="grid grid-cols-2 gap-3 sm:grid-cols-4 p-4 bg-gray-50 rounded-xl"></div>
+
+                <!-- Loan applications -->
+                <div class="rounded-xl border border-blue-200 overflow-hidden">
+                    <div class="bg-blue-600 text-white px-4 py-3 flex items-center justify-between">
+                        <span class="font-semibold">📄 Hồ sơ vay</span>
+                        <span id="cust-modal-apps-count" class="bg-blue-500 text-xs px-2 py-0.5 rounded-full"></span>
+                    </div>
+                    <div id="cust-modal-apps-empty" class="hidden text-center py-5 text-gray-400 italic text-sm">Chưa có hồ sơ vay nào.</div>
+                    <table id="cust-modal-apps-table" class="hidden min-w-full divide-y divide-gray-200">
+                        <thead class="bg-blue-50">
+                            <tr>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Mã hồ sơ</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Số tiền</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Kỳ hạn</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Trạng thái</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Ngày tạo</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cust-modal-apps-body" class="bg-white divide-y divide-gray-100"></tbody>
+                    </table>
+                </div>
+
+                <!-- Collaterals -->
+                <div class="rounded-xl border border-indigo-200 overflow-hidden">
+                    <div class="bg-indigo-600 text-white px-4 py-3 flex items-center justify-between">
+                        <span class="font-semibold">🏠 Tài sản đảm bảo</span>
+                        <span id="cust-modal-coll-count" class="bg-indigo-500 text-xs px-2 py-0.5 rounded-full"></span>
+                    </div>
+                    <div id="cust-modal-coll-empty" class="hidden text-center py-5 text-gray-400 italic text-sm">Chưa có tài sản đảm bảo nào.</div>
+                    <table id="cust-modal-coll-table" class="hidden min-w-full divide-y divide-gray-200">
+                        <thead class="bg-indigo-50">
+                            <tr>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Loại tài sản</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Giá trị</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Mô tả</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cust-modal-coll-body" class="bg-white divide-y divide-gray-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

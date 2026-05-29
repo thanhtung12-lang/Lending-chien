@@ -1,0 +1,4 @@
+pluginManagement { repositories { mavenCentral(); gradlePluginPortal() } }
+dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.PREFER_PROJECT); repositories { mavenCentral() } }
+rootProject.name = 'lending-microservices-demo'
+include 'auth-service','customer-service','product-service','los-service','document-service','scoring-service','risk-service','collateral-service','approval-service','contract-service','disbursement-service','lms-service','repayment-service'

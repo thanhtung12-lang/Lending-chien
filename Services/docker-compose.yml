@@ -1,0 +1,251 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: lending_platform
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 123456
+    ports:
+      - "5432:5432"
+    volumes:
+      - lending_pg_data:/var/lib/postgresql/data
+      - ../MigrationSql/lending_microservices_postgres.sql:/docker-entrypoint-initdb.d/01-lending.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d lending_platform"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  auth-service:
+    build:
+      context: ./auth-service
+    environment:
+      SERVER_PORT: 8093
+      DB_URL: jdbc:postgresql://postgres:5432/lending_platform?currentSchema=auth_svc
+      DB_USERNAME: postgres
+      DB_PASSWORD: 123456
+      JWT_SECRET: demo-secret-change-me
+    ports:
+      - "8093:8093"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  customer-service:
+    build:
+      context: ./customer-service
+    environment:
+      SERVER_PORT: 8081
+      DB_URL: jdbc:postgresql://postgres:5432/lending_platform?currentSchema=customer_svc
+      DB_USERNAME: postgres
+      DB_PASSWORD: 123456
+    ports:
+      - "8081:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  product-service:
+    build:
+      context: ./product-service
+    environment:
+      SERVER_PORT: 8082
+      DB_URL: jdbc:postgresql://postgres:5432/lending_platform?currentSchema=product_svc
+      DB_USERNAME: postgres
+      DB_PASSWORD: 123456
+    ports:
+      - "8082:8082"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  los-service:
+    build:
+      context: ./los-service
+    environment:
+      SERVER_PORT: 8083
+      DB_URL: jdbc:postgresql://postgres:5432/lending_platform?currentSchema=los_svc
+      DB_USERNAME: postgres
+      DB_PASSWORD: 123456
+    ports:
+      - "8083:8083"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  document-service:
+    build:
+      context: ./document-service
+    environment:
+      SERVER_PORT: 8084
+      DB_URL: jdbc:postgresql://postgres:5432/lending_platform?currentSchema=document_svc
+      DB_USERNAME: postgres
+      DB_PASSWORD: 123456
+    ports:
+      - "8084:8084"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  scoring-service:
+    build:
+      context: ./scoring-service
+    environment:
+      SERVER_PORT: 8085
+      DB_URL: jdbc:postgresql://postgres:5432/lending_platform?currentSchema=scoring_svc
+      DB_USERNAME: postgres
+      DB_PASSWORD: 123456
+    ports:
+      - "8085:8085"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  risk-service:
+    build:
+      context: ./risk-service
+    environment:
+      SERVER_PORT: 8086
+      DB_URL: jdbc:postgresql://postgres:5432/lending_platform?currentSchema=risk_svc
+      DB_USERNAME: postgres
+      DB_PASSWORD: 123456
+    ports:
+      - "8086:8086"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  collateral-service:
+    build:
+      context: ./collateral-service
+    environment:
+      SERVER_PORT: 8092
+      DB_URL: jdbc:postgresql://postgres:5432/lending_platform?currentSchema=collateral_svc
+      DB_USERNAME: postgres
+      DB_PASSWORD: 123456
+    ports:
+      - "8092:8092"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  approval-service:
+    build:
+      context: ./approval-service
+    environment:
+      SERVER_PORT: 8087
+      DB_URL: jdbc:postgresql://postgres:5432/lending_platform?currentSchema=approval_svc
+      DB_USERNAME: postgres
+      DB_PASSWORD: 123456
+    ports:
+      - "8087:8087"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  contract-service:
+    build:
+      context: ./contract-service
+    environment:
+      SERVER_PORT: 8088
+      DB_URL: jdbc:postgresql://postgres:5432/lending_platform?currentSchema=contract_svc
+      DB_USERNAME: postgres
+      DB_PASSWORD: 123456
+    ports:
+      - "8088:8088"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  disbursement-service:
+    build:
+      context: ./disbursement-service
+    environment:
+      SERVER_PORT: 8089
+      DB_URL: jdbc:postgresql://postgres:5432/lending_platform?currentSchema=disbursement_svc
+      DB_USERNAME: postgres
+      DB_PASSWORD: 123456
+    ports:
+      - "8089:8089"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  lms-service:
+    build:
+      context: ./lms-service
+    environment:
+      SERVER_PORT: 8090
+      DB_URL: jdbc:postgresql://postgres:5432/lending_platform?currentSchema=lms_svc
+      DB_USERNAME: postgres
+      DB_PASSWORD: 123456
+    ports:
+      - "8090:8090"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  repayment-service:
+    build:
+      context: ./repayment-service
+    environment:
+      SERVER_PORT: 8091
+      DB_URL: jdbc:postgresql://postgres:5432/lending_platform?currentSchema=repayment_svc
+      DB_USERNAME: postgres
+      DB_PASSWORD: 123456
+    ports:
+      - "8091:8091"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  kong:
+    image: kong:3.7
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /kong/declarative/kong.yml
+      KONG_PROXY_ACCESS_LOG: /dev/stdout
+      KONG_ADMIN_ACCESS_LOG: /dev/stdout
+      KONG_PROXY_ERROR_LOG: /dev/stderr
+      KONG_ADMIN_ERROR_LOG: /dev/stderr
+      KONG_ADMIN_LISTEN: 0.0.0.0:8001
+      KONG_PROXY_LISTEN: 0.0.0.0:8000
+    ports:
+      - "8000:8000"
+      - "8001:8001"
+    volumes:
+      - ./kong/kong.yml:/kong/declarative/kong.yml:ro
+    depends_on:
+      auth-service:
+        condition: service_started
+      customer-service:
+        condition: service_started
+      product-service:
+        condition: service_started
+      los-service:
+        condition: service_started
+      document-service:
+        condition: service_started
+      scoring-service:
+        condition: service_started
+      risk-service:
+        condition: service_started
+      collateral-service:
+        condition: service_started
+      approval-service:
+        condition: service_started
+      contract-service:
+        condition: service_started
+      disbursement-service:
+        condition: service_started
+      lms-service:
+        condition: service_started
+      repayment-service:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "kong", "health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  lending_pg_data:
